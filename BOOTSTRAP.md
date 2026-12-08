@@ -43,7 +43,7 @@ for them.
 ## Step 2 — Get FOX (temporary, outside the target)
 
 ```sh
-git clone --depth 1 https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution.git /tmp/fox
+git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox
 ```
 
 (Windows PowerShell: use `$env:TEMP\fox` instead of `/tmp/fox`.)

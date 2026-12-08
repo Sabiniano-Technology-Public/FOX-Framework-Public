@@ -36,7 +36,7 @@ It's a native-file-compatible blend of ideas from
 **Easiest — ask your AI agent.** Paste this into Claude Code, Codex, Gemini
 CLI, Cursor, Copilot, or any agent that can run a shell, from inside your repo:
 
-> Set up this repo with the FOX framework: https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution — follow its BOOTSTRAP.md.
+> Set up this repo with the FOX framework: https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public — follow its BOOTSTRAP.md.
 
 The agent shows you a plan first and changes nothing until you say yes.
 [`BOOTSTRAP.md`](BOOTSTRAP.md) is the playbook it follows.
@@ -45,17 +45,17 @@ The agent shows you a plan first and changes nothing until you say yes.
 
 ```sh
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh | sh
 ```
 ```powershell
 # Windows PowerShell
-irm https://raw.githubusercontent.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.ps1 | iex
 ```
 
 **Or step by step:**
 
 ```sh
-git clone --depth 1 https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution.git /tmp/fox
+git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox
 node /tmp/fox/bin/fox bootstrap .            # plan — writes nothing
 node /tmp/fox/bin/fox bootstrap . --apply    # apply on branch fox/bootstrap
 ```
@@ -273,3 +273,8 @@ Created and maintained by **Shiy Sabiniano**.
 
 This is Shiy Sabiniano's personal standardization framework, currently in
 active early build. See `MILESTONES.md` and `TRAILS.md` for current state.
+
+---
+
+**Live tour:** https://sabiniano-technology-public.github.io/FOX-Framework-Public/  
+**All my links:** https://links.sabiniano.tech/

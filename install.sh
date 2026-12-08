@@ -1,13 +1,13 @@
 #!/bin/sh
 # FOX installer — adopt (or upgrade) FOX in the current repo.
 #
-#   curl -fsSL https://raw.githubusercontent.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --yes --import-tasks TODO.md     # non-interactive
 #
 # Shows the plan first and asks before changing anything. Applies on a new
 # branch (fox/bootstrap); never touches your default branch. Needs git + Node 18+.
 set -e
-FOX_REPO="${FOX_REPO:-https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution.git}"
+FOX_REPO="${FOX_REPO:-https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git}"
 TARGET="${FOX_TARGET:-$(pwd)}"
 YES=0
 PASS=""

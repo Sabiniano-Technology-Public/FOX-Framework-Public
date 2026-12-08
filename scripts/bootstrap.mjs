@@ -218,7 +218,7 @@ function readmeBlock() {
   return [
     '## Project tracking: FOX',
     '',
-    'This repo uses [FOX (Focus Orchestration & eXecution)](https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution) for specs, tasks, decisions, and AI-agent guardrails. Zero install — Node 18+ only.',
+    'This repo uses [FOX (Focus Orchestration & eXecution)](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public) for specs, tasks, decisions, and AI-agent guardrails. Zero install — Node 18+ only.',
     '',
     '```',
     './bin/fox doctor     # verify setup',
@@ -279,7 +279,7 @@ export function isVendoredCopy() {
 
 export function planBootstrap(targetArg, { withCi = false } = {}) {
   if (isVendoredCopy()) {
-    throw new Error('This is a repo that *uses* FOX (vendored copy), not the FOX source. To bootstrap or upgrade another repo, run from a FOX checkout:\n  git clone --depth 1 https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution.git /tmp/fox && node /tmp/fox/bin/fox bootstrap <repo>');
+    throw new Error('This is a repo that *uses* FOX (vendored copy), not the FOX source. To bootstrap or upgrade another repo, run from a FOX checkout:\n  git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox && node /tmp/fox/bin/fox bootstrap <repo>');
   }
   const target = path.resolve(targetArg);
   if (!fs.existsSync(target)) throw new Error(`Target does not exist: ${target}`);

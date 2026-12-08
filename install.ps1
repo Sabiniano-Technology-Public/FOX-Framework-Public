@@ -1,11 +1,11 @@
 # FOX installer for Windows PowerShell — adopt (or upgrade) FOX in the current repo.
 #
-#   irm https://raw.githubusercontent.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.ps1 | iex
 #
 # Shows the plan first and asks before changing anything. Applies on a new
 # branch (fox/bootstrap). Needs git + Node 18+.
 $ErrorActionPreference = 'Stop'
-$FoxRepo = if ($env:FOX_REPO) { $env:FOX_REPO } else { 'https://github.com/xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution.git' }
+$FoxRepo = if ($env:FOX_REPO) { $env:FOX_REPO } else { 'https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git' }
 $Target  = if ($env:FOX_TARGET) { $env:FOX_TARGET } else { (Get-Location).Path }
 $Yes     = $args -contains '--yes' -or $args -contains '-y'
 $Pass    = @($args | Where-Object { $_ -ne '--yes' -and $_ -ne '-y' })
