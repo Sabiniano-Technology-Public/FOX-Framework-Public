@@ -112,6 +112,11 @@ cd FOX-Framework-Public
 | **authority/register.jsonl** | Cross-repo "who's canonical for this subject" pointers | — |
 | **sessions/\<agent\>/\<date\>.md** | Dated, secret-redacted narrative session logs per agent | — |
 
+Names come from one of three registers — fox & field for the state layer, forge &
+archive for things you build, signals & tradecraft for operations — and never mix
+within a layer. [`docs/vocabulary.md`](docs/vocabulary.md) has the word tables, the
+four tests a name must pass, and the coined words to avoid.
+
 ## Evidence, risk & authority (governance extensions)
 
 These extend the core task graph for work where "done" isn't enough — where

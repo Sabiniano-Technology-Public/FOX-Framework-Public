@@ -33,6 +33,10 @@ conflict as the coordination mechanism (see [workflow](workflow.md#when-two-agen
 | **Session** | `sessions/<agent>/<date>.md` | Dated, redacted narrative of what happened and why | — |
 | **Trails** | `TRAILS.md` | Generated status strip | — |
 
+Naming anything new — a folder, a command, a module — follows
+[vocabulary](vocabulary.md): one register per layer, a dictionary-attested word,
+and a trademark search before the word becomes customer-facing.
+
 ## The den
 
 `THE_DEN.md` is the supreme-law file: licensing allow/deny lists, the stack
