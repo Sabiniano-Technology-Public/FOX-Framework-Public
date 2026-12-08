@@ -1,15 +1,17 @@
-# HANDOFF — 2026-12-08T06:27:04.497Z
+# HANDOFF — 2026-12-08T08:12:46.398Z
 
-Git: de6e9e3
-Open scouts: add-auth-sso, optimize-query-cache
+Git: f899340
+Open scouts: none
 
-## Ready tasks (1)
-- `bd-d9ad4b` Design SSO login flow
+## Ready tasks (3)
+- `bd-a39a9a` Plain task
+- `bd-cb3097` blocked
+- `bd-16a4da` claimable
 
-In progress (0): none
+In progress (2): bd-2cdd9c@alice, bd-501044@bob
 Active locks: none
 Open discrepancies (0): none
-Open risk/gaps (0): none
+Open risk/gaps (2): G-001[medium], G-003[low]
 Awaiting acceptance evidence (0): none
 Awaiting test-first evidence (0): none
 

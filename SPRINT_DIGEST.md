@@ -2,9 +2,12 @@
 
 **AI-Readiness score:** 100/100
 
-## Completed (0)
-_Nothing closed yet._
+## Completed (5)
+- dependency (`bd-b90f4e`)
+- gated (`bd-e4605b`)
+- forced (`bd-e3e30f`)
+- tdd-gated (`bd-336d5a`)
+- double-gated (`bd-b960f5`)
 
-## In Flight (2)
-- add-auth-sso
-- optimize-query-cache
+## In Flight (0)
+_No active scouts._

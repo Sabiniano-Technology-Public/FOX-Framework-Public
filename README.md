@@ -1,276 +1,246 @@
 <div align="center">
   <img src="docs/assets/logo.svg" width="72" alt="FOX logo" />
-  <h1>FOX — Focus Orchestration & eXecution</h1>
-  <p><em>Zero-install, zero-infrastructure, spec-driven project &amp; development tracker.</em></p>
+  <h1>FOX — Focus Orchestration &amp; eXecution</h1>
+  <p><em>A project tracker kept as files in your Git repository.</em></p>
 
-  ![Zero-Install](https://img.shields.io/badge/zero--install-yes-brightgreen)
-  ![Pure Git](https://img.shields.io/badge/100%25-pure--git-blue)
-  ![MCP Ready](https://img.shields.io/badge/MCP-ready-38bdf8)
+  ![Requires](https://img.shields.io/badge/requires-git%20%2B%20node%2018%2B-informational)
+  ![Files](https://img.shields.io/badge/state-markdown%20%C2%B7%20yaml%20%C2%B7%20jsonl-blue)
   ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
-  <!-- FOX:BADGE:START (managed by `fox sync` — edit outside this block) -->
-  ![FOX readiness](https://img.shields.io/badge/FOX_readiness-100%2F100-brightgreen)
-  <!-- FOX:BADGE:END -->
+  ![MCP](https://img.shields.io/badge/MCP-server%20included-38bdf8)
 </div>
 
 <!-- FOX:STATUS:START -->
-**Readiness:** 100/100 · **Scouts:** 2 · **Ready tasks:** 1/1 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-06T08:13:39.225Z_
+**Open change proposals:** 0 · **Ready tasks:** 3/11 · **Open gaps:** 2 · **Open discrepancies:** 0 · _Updated 2026-12-08T08:12:46.404Z_
 <!-- FOX:STATUS:END -->
 
 ## What this is
 
-FOX is a standardized, file-based tracker you keep in its own Git repo (or
-inside any project repo) to coordinate specs, tasks, sprints, architectural
-decisions, and multiple AI coding agents — without installing anything.
-Every piece of state is plain Markdown, YAML, JSON, or JSONL, versioned in
-Git. There is no database, no Docker container, and no server; `./bin/fox`
-is a single Node.js (`>=18`) script using only the standard library.
+FOX is a single Node.js command-line tool — `./bin/fox` — that reads and writes
+project state stored as Markdown, YAML, JSON and JSONL inside a Git repository:
 
-It's a native-file-compatible blend of ideas from
-[OpenSpec](https://github.com/Fission-AI/OpenSpec),
+- change proposals in `scouts/`
+- a dependency-aware task list in `.beads/issues.jsonl`
+- numbered decision records in `lore/`
+- source provenance and known risks in `evidence/` and `risk/`
+- one agent manual, `AGENTS.md`, mirrored to the per-tool files
+
+It also installs the standard Git hooks that reject secret-shaped lines and
+files outside a claimed task's scope. Nothing runs as a service: no database, no
+daemon, no container, and no packages fetched at runtime. The two requirements
+are **Git** and **Node.js 18 or newer** — the CLI uses only the Node standard
+library, so there is no `npm install`.
+
+The file formats are plain enough to read with `cat`, which means the repository
+stays usable if the CLI is not available. The formats are specified in
+[`docs/REGISTER-SCHEMAS.md`](docs/REGISTER-SCHEMAS.md).
+
+The design borrows from [OpenSpec](https://github.com/Fission-AI/OpenSpec),
 [GitHub Spec Kit](https://github.com/github/spec-kit),
-[Beads](https://github.com/gastownhall/beads), and
-[MADR](https://adr.github.io/madr/) — see `ATTRIBUTION.md`.
+[Beads](https://github.com/gastownhall/beads) and
+[MADR](https://adr.github.io/madr/); see `ATTRIBUTION.md`.
 
-## Add FOX to your repo
+## Install
 
-**Easiest — ask your AI agent.** Paste this into Claude Code, Codex, Gemini
-CLI, Cursor, Copilot, or any agent that can run a shell, from inside your repo:
+### New repository: `fox init`
 
-> Set up this repo with the FOX framework: https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public — follow its BOOTSTRAP.md.
+`fox init` writes the minimum a repository needs to start:
 
-The agent shows you a plan first and changes nothing until you say yes.
-[`BOOTSTRAP.md`](BOOTSTRAP.md) is the playbook it follows.
+| Path | What it is |
+|---|---|
+| `AGENTS.md` | the agent manual |
+| `.beads/issues.jsonl` | the task list, empty |
+| `HANDOFF.md` | the file `fox handoff` regenerates each session |
+| `.git/hooks/pre-commit`, `pre-push` | secret and scope checks |
 
-**Starting a brand-new repo — or one per team in an organisation?** Copy the
-[FOX org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate)
-(**Use this template**) instead of bootstrapping an empty repo: it is already
-FOX-shaped — governance files plus a tiny working project — so all that is
-left is `./bin/fox doctor`.
-
-**Or run the installer yourself** (from inside your repo; needs git + Node 18+):
-
-```sh
-# macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh | sh
-```
-```powershell
-# Windows PowerShell
-irm https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.ps1 | iex
-```
-
-**Or step by step:**
+Everything else is an opt-in module: `tracks/`, `lore/`, `sprints/`,
+`evidence/`, `risk/` and `authority/`. Add them with `--full`, `--modules
+lore,risk` or `./bin/fox enable <module>` later. `--mirrors` also writes the
+per-tool copies of `AGENTS.md` (`CLAUDE.md`, `GEMINI.md`, `QWEN.md`,
+`.windsurfrules`, `.junie/guidelines.md`, `.github/copilot-instructions.md`).
 
 ```sh
 git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox
-node /tmp/fox/bin/fox bootstrap .            # plan — writes nothing
+cp -r /tmp/fox/bin /tmp/fox/scripts /tmp/fox/router /tmp/fox/mcp .
+./bin/fox init --full
+./bin/fox enable --list        # the six modules, with a one-line description each
+```
+
+### Existing repository: `fox bootstrap`
+
+Bootstrap is additive: it appends marked blocks to files you already have,
+skips files it does not own, applies one commit on `fox/bootstrap`, and records
+what it wrote in `.fox/bootstrap-manifest.json` so `--undo` can remove it.
+
+```sh
+node /tmp/fox/bin/fox bootstrap .            # plan only — writes nothing
 node /tmp/fox/bin/fox bootstrap . --apply    # apply on branch fox/bootstrap
 ```
 
-What you can count on:
-
-- **Additive only.** Nothing of yours is removed or overwritten. Files you
-  already have (README, AGENTS.md, .gitignore) get a clearly marked FOX
-  block appended; `.claude/settings.json` is merged; your LICENSE is never
-  touched.
-- **On its own branch.** One commit on `fox/bootstrap` — review it and open a
-  PR like any other change. Your own git hooks still run.
-- **Keeps your history.** `--import-tasks TODO.md` turns checklists and
-  tracker tables into FOX tasks (status, owners, IDs kept); `--import-gaps
-  GAPS.md` fills the risk register. Already on OpenSpec? Your
-  `openspec/changes` becomes FOX's `scouts/` — no duplicate folders.
-- **Upgradable.** Re-run bootstrap later to upgrade; FOX files you edited
-  are left alone and listed.
-- **Reversible.** `fox bootstrap . --undo` restores your files exactly.
-
-## 3-minute quickstart (working on FOX itself)
+The installer wraps the same commands. It prints the source URL, the ref it
+checked out, the resolved commit, the sha256 of `bin/fox` and the complete list
+of paths before it writes anything:
 
 ```sh
-git clone <this-repo>
-cd FOX-Framework-Public
-./bin/fox doctor        # verify your environment (no installs needed)
-./bin/fox scout new my-first-change
-./bin/fox bead-new "Describe the first task"
-./bin/fox ready          # see unblocked work
-./bin/fox sync           # regenerate TRAILS.md, REPO_MAP.md, this README strip
-./bin/fox tui             # terminal dashboard
+curl -fsSL -o install.sh https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh
+sh install.sh
 ```
 
-## Core concepts
+```powershell
+irm https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.ps1 -OutFile install.ps1
+.\install.ps1
+```
 
-| FOX term | What it is | Mirrors |
+Two environment variables make the fetch verifiable: `FOX_REF` pins a tag,
+branch or commit, and `FOX_BIN_SHA256` aborts the install if the fetched
+`bin/fox` does not match. The script itself is fetched over HTTPS and nothing
+verifies it, so download and read it rather than piping it into a shell.
+
+## Working on a repository that uses FOX
+
+```sh
+./bin/fox doctor                 # environment and repository health
+./bin/fox ready                  # tasks with every dependency closed
+./bin/fox scout new add-search   # a change proposal: proposal, design, tasks
+./bin/fox bead-new --scope "src/**,test/**" --require-test-first "Add search"
+./bin/fox claim bd-5ead51        # record who is working on it
+./bin/fox checkpoint add-search step-2 ok
+./bin/fox close bd-5ead51 --test-evidence "npm test -> 5 passed"
+./bin/fox sync                   # regenerate TRAILS.md, REPO_MAP.md, HANDOFF.md
+```
+
+## Core files
+
+| File or folder | Standard term | What it holds |
 |---|---|---|
-| **THE_DEN.md** | Global, rarely-changed rules every agent must follow | Spec Kit's `constitution.md` |
-| **tracks/** | Living specs — current state of the system | OpenSpec's `specs/` |
-| **scouts/** | Active feature proposals / deltas | OpenSpec's `changes/` |
-| **.beads/issues.jsonl** | Dependency-aware task graph | Beads |
-| **lore/** | Numbered architectural decision records | MADR |
-| **sprints/** | Agile sprint files with token/USD budgets | — |
-| **ledger/** | FinOps usage + distillation logs | — |
-| **evidence/sources.jsonl** | Numbered source-provenance register with precedence tiers | — |
-| **evidence/discrepancies.jsonl** | Known conflicts between sources, open until reconciled | — |
-| **risk/gaps.jsonl** | Risk/gap register (gap, consequence, severity, owner, closure plan) | — |
-| **authority/register.jsonl** | Cross-repo "who's canonical for this subject" pointers | — |
-| **sessions/\<agent\>/\<date\>.md** | Dated, secret-redacted narrative session logs per agent | — |
+| `THE_DEN.md` | repository rules | Short numbered rules every agent follows |
+| `AGENTS.md` | agent manual | The instructions the tools read; mirrors are generated |
+| `tracks/<name>.md` | current-state spec | What the system does today, one file per area |
+| `scouts/<slug>/` | change proposal | `proposal.md`, `design.md`, `tasks.md` for one change |
+| `.beads/issues.jsonl` | task list | One JSON object per task, with `deps`, `scope`, gates |
+| `lore/0001-<slug>.md` | decision record (ADR) | Context, decision, consequences, alternatives rejected |
+| `sprints/sprint-NN.md` | timebox | Dates, committed tasks, token and USD budgets |
+| `evidence/sources.jsonl` | provenance register | Claims with a source and a precedence tier |
+| `evidence/discrepancies.jsonl` | conflict register | Two sources that disagree, open until resolved |
+| `risk/gaps.jsonl` | risk register | Known risks with severity, owner and closure plan |
+| `authority/register.jsonl` | ownership register | Which repository is canonical for a subject |
+| `sessions/<agent>/<date>.md` | work log | Redacted narrative of a session |
+| `TRAILS.md`, `REPO_MAP.md`, `COMMANDS.md`, `HANDOFF.md` | generated views | Derived by `sync` / `introspect`; do not edit |
 
-Names come from one of three registers — fox & field for the state layer, forge &
-archive for things you build, signals & tradecraft for operations — and never mix
-within a layer. [`docs/vocabulary.md`](docs/vocabulary.md) has the word tables, the
-four tests a name must pass, and the coined words to avoid.
+Identifiers keep their existing names (`scout`, `bead`, `lore`, …) for
+compatibility. [`docs/vocabulary.md`](docs/vocabulary.md) lists the rules a new
+identifier has to follow.
 
-## Evidence, risk & authority (governance extensions)
+## Gates
 
-These extend the core task graph for work where "done" isn't enough — where
-you also need to know *why a claim is trustworthy*, *what's still an
-unresolved risk*, and *which repo gets the final word* on a given subject.
-They were added after an honest gap analysis against a real, security-
-sensitive governance repo showed FOX's original model (open/in_progress/
-closed beads, one generated `HANDOFF.md`) had no equivalent for any of this.
+Gates are per task, attached when the task is created:
 
+```sh
+./bin/fox bead-new --require-evidence "Ship the pilot dashboard"
+./bin/fox close bd-5ead51 --evidence "https://link-to-proof"
+
+./bin/fox bead-new --require-test-first "Fix the race condition"
+./bin/fox close bd-5ead51 --test-evidence "npm test -> 14 passed"
+
+./bin/fox bead-new --scope "scripts/**,docs/*.md" "Refactor the YAML lib"
+./bin/fox scope check        # or via the pre-commit hook
 ```
-./bin/fox source add --kind live_read "Cluster has 3 nodes"   # record a trusted claim
-./bin/fox source list                                         # see every recorded source
+
+A task can carry all three, or none. `--force` closes a gated task anyway and
+records the exception on it. `./bin/fox status <id> <state>` moves a task
+through `planned`, `ready`, `open`, `in_progress`, `blocked`, `in_review`,
+`closed` and `hold`.
+
+## Evidence, risk and authority
+
+```sh
+./bin/fox source add --kind live_read "Cluster has 3 nodes"
+./bin/fox source precedence S-001 S-002
 ./bin/fox discrepancy add "claim A" --vs "claim B" --sources S-001,S-002
 ./bin/fox discrepancy resolve D-01 "confirmed via live read"
 ./bin/fox gap add --severity high --owner alice "backup success unproven"
 ./bin/fox gap resolve G-001 "cron fixed, verified nightly run"
-./bin/fox bead-new --phase PL-M01 --milestone "Pilot" --slice PL-S012 \
-  --owner alice --require-evidence "Ship pilot dashboard"
-./bin/fox close bd-xxxxxx --evidence "https://link-to-proof"  # gated close
-./bin/fox status bd-xxxxxx blocked                             # planned/ready/open/
-                                                                # in_progress/blocked/
-                                                                # in_review/closed/hold
-./bin/fox session-log --agent claude "what I did" --todo "next;step"
 ./bin/fox authority add --repo org/other-repo "billing roadmap"
-./bin/fox authority check "billing roadmap"                    # defer if already claimed
+./bin/fox authority check "billing roadmap"
 ```
 
-Source precedence (highest trust first): `live_read` > `dated_result` >
-`audit_runbook` > `design_conversation` > `generated_illustration`. All of
-this is additive — plain `./bin/fox bead-new <title>` and `./bin/fox close
-<id>` with no flags behave exactly as before.
+Source precedence, strongest first: `live_read` > `dated_result` >
+`audit_runbook` > `design_conversation` > `generated_illustration`.
 
-## Discipline gates: TDD, scoping, decision staleness, real commands
+## Tests and hooks
 
-A second round of additions, informed by surveying other spec-driven and
-agent-harness frameworks (Superpowers, Squelette, haft, Aegis,
-agent-harness-kit — see `ATTRIBUTION.md` for what was conceptually borrowed
-and what wasn't). Same rule as above: purely additive, nothing existing
-changes behavior unless you opt in with a new flag.
+`./bin/fox test` runs `test/*.test.mjs` with Node's built-in test runner. Each
+file runs in a throwaway sandbox repository, so the suite never touches this
+repository's real `.beads/`, `evidence/` or `sessions/` data. Secret-shaped
+fixtures are assembled at runtime, so the secret scan never has to be bypassed
+to commit the suite.
 
-```
-# Red-Green TDD gate — a bead can't close without a recorded test result
-./bin/fox bead-new --require-test-first "Fix the race condition"
-./bin/fox close bd-xxxxxx --test-evidence "npm test -> 14 passed"
-
-# Per-task file-path scoping — warns/blocks a commit that strays outside it
-./bin/fox bead-new --scope "scripts/**,docs/*.md" "Refactor the YAML lib"
-./bin/fox scope check                 # run manually, or via the pre-commit hook:
-ln -sf ../../scripts/hooks/enforce-task-scope.sh .git/hooks/pre-commit
-
-# Decision (lore/MADR) staleness — flags architectural decisions nobody's
-# reviewed in a while, surfaced by ./bin/fox sweep
-./bin/fox lore stale --days 90
-./bin/fox lore review 0001-some-decision "still accurate, confirmed"
-
-# Repo-introspecting commands — writes COMMANDS.md from your actual
-# package.json/Makefile/pyproject.toml instead of static placeholders
-./bin/fox introspect
-```
-
-Both gates stack with everything above — a bead can require evidence, a
-test result, and a scope all at once, or none of them.
-
-## Tests, hooks & commands (quality guardrails)
-
-**Test suite — zero dependencies.** `./bin/fox test` runs `test/*.test.mjs`
-with Node's built-in test runner (`node --test`), so there's still nothing to
-install. Every test file runs in its own process inside a throwaway sandbox
-repo (`test/helpers/sandbox.mjs`), so tests never touch this repo's real
-`.beads/`, `evidence/`, or `sessions/` data. Secret-shaped test fixtures are
-assembled at runtime (`test/helpers/fake-secrets.mjs`) so FOX's own secret
-scan never has to be bypassed to commit the suite.
-
-```
+```sh
 ./bin/fox test                 # whole suite
-./bin/fox test scope           # only files whose name contains "scope"
-./bin/fox test --coverage      # with line/branch coverage
-./bin/fox test --watch         # re-run on change
+./bin/fox test scope           # files whose name contains "scope"
+./bin/fox test --coverage
 ```
 
-CI (`.github/workflows/fox-ci.yml`) runs the suite with coverage on a matrix
-of Ubuntu / macOS / Windows × Node 20 / 22.
+CI runs the suite on Ubuntu, macOS and Windows with Node 20 and 22, plus
+`doctor`, `sweep`, `contract`, a CLI smoke test and an MCP smoke test.
 
-**Git hooks — installed for you, safely.** `./bin/fox customize` installs
-them automatically; `./bin/fox claim` re-installs them if they've gone
-missing or stale, so enforcement is live whenever you pick up work.
+Hooks are installed by `fox init`, by `fox claim` (if they are missing or stale)
+and by `./bin/fox hooks install`. An existing hook of yours is backed up to
+`<hook>.pre-fox-backup` and chained, never replaced silently.
 
-| Hook | What it blocks | One-off bypass |
+| Hook | Rejects | One-off override |
 |---|---|---|
-| `pre-commit` | staged lines that look like API keys / private keys; files outside your claimed bead's `--scope` | `FOX_ALLOW_SECRET=1`, `FOX_ALLOW_OUT_OF_SCOPE=1` |
-| `pre-push` | *outgoing commits* that add secret-shaped lines; private burrow files when Pages is on | `FOX_ALLOW_PUSH=1` |
+| `pre-commit` | staged lines that look like API keys or private keys; files outside the claimed task's `--scope` | `FOX_ALLOW_SECRET=1`, `FOX_ALLOW_OUT_OF_SCOPE=1` |
+| `pre-push` | outgoing commits that add secret-shaped lines; `burrows/*.private*` files while Pages is on | `FOX_ALLOW_PUSH=1` |
 
-The installer never clobbers a hook you already had: it backs it up to
-`<hook>.pre-fox-backup` and chains it so it still runs first. It symlinks
-where possible and falls back to a generated wrapper where it can't
-(Windows without developer mode), tracks what it owns in
-`.git/hooks/.fox-managed.json`, and reports drift.
-
-```
-./bin/fox hooks                # status: installed / stale / missing / foreign
-./bin/fox hooks install        # install or refresh (add --dry-run to preview)
-./bin/fox hooks uninstall      # remove FOX hooks, restore any original
-FOX_SKIP_HOOKS=1 ./bin/fox customize   # opt out of auto-install
+```sh
+./bin/fox hooks                  # installed / stale / missing / foreign
+./bin/fox hooks install --dry-run
+./bin/fox hooks uninstall        # removes FOX hooks, restores any original
 ```
 
-**COMMANDS.md — never empty.** `./bin/fox introspect` (also run by
-`customize`) reads `package.json`, `Makefile`, `pyproject.toml`,
-`Cargo.toml`, and `go.mod` for the project's real build/test/lint commands,
-and in any FOX-governed repo always adds FOX's own governance commands
-underneath, without ever overwriting a project command.
+## Command reference
 
-## CLI reference
-
-Run `./bin/fox` with no arguments for the full command list. Highlights:
+`./bin/fox` with no arguments prints the full list. The main groups:
 
 ```
-./bin/fox scout new <slug>       # propose a change
-./bin/fox ready                  # list unblocked tasks
-./bin/fox claim <id>             # claim a task
-./bin/fox close <id>             # close a task
-./bin/fox lore "<title>"         # record an architectural decision
-./bin/fox handoff                # write a 1-file cross-session summary
-./bin/fox sync                   # regenerate all derived docs
-./bin/fox score                  # 0-100 AI-readiness score
-./bin/fox tui                    # terminal dashboard
-./bin/fox mcp setup              # generate MCP client configs for your AI tools
-./bin/fox pages on|off           # toggle the GitHub Pages dashboard
-./bin/fox source add|list        # evidence/provenance register
-./bin/fox discrepancy add|list   # conflicting-claims register
-./bin/fox gap add|list           # risk/gap register
-./bin/fox session-log            # dated, redacted per-agent narrative log
-./bin/fox authority add|check    # cross-repo "who's canonical" pointers
-./bin/fox scope check            # verify staged files stay in your bead's scope
-./bin/fox lore stale|review      # flag/confirm aging architectural decisions
-./bin/fox introspect             # regenerate COMMANDS.md from real repo commands
-./bin/fox test [--coverage]      # zero-dependency test suite (node --test)
-./bin/fox hooks [install]        # git hook status / safe auto-install
+Setup        init [--full|--modules X] [--mirrors] [--dry-run] | enable <module>
+             customize | brand | doctor | introspect | mcp setup|test
+Tasks        ready | list | bead-new [--dep id] [--priority low|normal|high]
+             [--scope "glob,glob"] [--require-evidence] [--require-test-first] <title>
+             claim <id> | release <id> | close <id> [--evidence|--test-evidence] | status <id> <state>
+Specs        scout new|list|archive <slug> | lore "<title>" | lore review|stale
+Scoping      scope check
+Durability   checkpoint <scout> <step> | resume | replay
+Registers    source | discrepancy | gap | authority | session-log | sessions
+Status       sync | map | score | digest | handoff | tui
+Quality      test | contract | eval | sweep | hooks
+Adopt        bootstrap <repo> [--apply|--undo|--import-tasks|--import-gaps]
 ```
 
-## Multi-AI setup
+Full flags: [`docs/cli.md`](docs/cli.md).
 
-`./bin/fox mcp setup` writes ready-to-copy MCP configs to `mcp/configs/` for
-Claude Code, Cursor, Gemini CLI, OpenCode/Roo, Codex, and Continue.dev — all
-pointing at the same zero-dependency `mcp/fox-mcp.mjs` stdio server. Every
-agent reads the same `AGENTS.md` (mirrored to `CLAUDE.md`, `GEMINI.md`, etc.).
+## Multiple agents
 
-## Public template vs. private fork
+`./bin/fox mcp setup` writes MCP configs into `mcp/configs/` for Claude Code,
+Cursor, Gemini CLI, OpenCode/Roo, Codex and Continue.dev. They all point at the
+same stdio server, `mcp/fox-mcp.mjs`. `./bin/fox sync` regenerates the per-tool
+copies of `AGENTS.md`.
 
-This repo currently has `pages.enabled: false` in `fox.config.yaml` (it's
-private). To publish a public template version: set `pages.enabled: true`,
-run `./bin/fox brand` and `./bin/fox github-init`, and mark the GitHub repo
-as a template in Settings. To keep a fork private, leave `pages.enabled:
-false` (the default) — `pre-push-guard.sh` also blocks pushing anything
-under `burrows/*private*` while Pages is on.
+## Documentation
+
+| Page | Contents |
+|---|---|
+| [`docs/concepts.md`](docs/concepts.md) | Each file and command, and how they relate |
+| [`docs/workflow.md`](docs/workflow.md) | The six steps, the gates, and collision handling |
+| [`docs/anatomy.md`](docs/anatomy.md) | Every folder with real file samples |
+| [`docs/cli.md`](docs/cli.md) | Every command and flag |
+| [`docs/adopt.md`](docs/adopt.md) | Installing, importing, upgrading, undo |
+| [`docs/REGISTER-SCHEMAS.md`](docs/REGISTER-SCHEMAS.md) | JSONL field definitions |
+| [`docs/vocabulary.md`](docs/vocabulary.md) | Naming rules for new identifiers |
+
+The optional status dashboard is off by default: `./bin/fox pages on` publishes
+a read-only GitHub Pages view of `TRAILS.md` and the registers. Nothing in the
+workflow depends on it.
 
 ## Author
 
@@ -282,10 +252,9 @@ Created and maintained by **Shiy Sabiniano**.
 
 ## Status
 
-This is Shiy Sabiniano's personal standardization framework, currently in
-active early build. See `MILESTONES.md` and `TRAILS.md` for current state.
+Version 0.3.0. `MILESTONES.md` lists what is planned; `TRAILS.md` is generated
+from the repository's own registers.
 
 ---
 
-**Live tour:** https://sabiniano-technology-public.github.io/FOX-Framework-Public/  
-**All my links:** https://links.sabiniano.tech/
+**Site:** https://sabiniano-technology-public.github.io/FOX-Framework-Public/

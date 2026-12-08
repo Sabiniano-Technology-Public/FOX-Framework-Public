@@ -8,6 +8,10 @@ import { execSync } from 'node:child_process';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+// Every command runs with the repository as its working directory, so a target
+// passed to `bootstrap` has to be resolved against where the user actually was:
+// `cd my-repo && /tmp/fox/bin/fox bootstrap .` must mean my-repo, not /tmp/fox.
+const INVOCATION_CWD = process.cwd();
 process.chdir(ROOT);
 
 const { loadConfig } = await import('../scripts/lib/config.mjs');
@@ -45,6 +49,7 @@ const { runTests } = await import('../scripts/run-tests.mjs');
 const bootstrap = await import('../scripts/bootstrap.mjs');
 const { installHooks, hooksStatus, uninstallHooks } = await import('../scripts/install-hooks.mjs');
 const { findDuplicateBeadIds } = await import('../scripts/lib/duplicate-beads.mjs');
+const init = await import('../scripts/init.mjs');
 
 const [, , cmd, ...rest] = process.argv;
 
@@ -81,6 +86,25 @@ async function main() {
     case 'brand':
       out(applyWhitelabel(cfg()));
       break;
+    // ───────────────────────── minimal scaffold ─────────────────────────
+    case 'init': {
+      const [moduleArg, argsNoModules] = flag(rest, 'modules');
+      const created = init.initRepo({
+        target: ROOT,
+        modules: moduleArg ? moduleArg.split(',').map((m) => m.trim()).filter(Boolean) : [],
+        full: hasFlag(argsNoModules, 'full'),
+        mirrors: hasFlag(argsNoModules, 'mirrors'),
+        dryRun: hasFlag(argsNoModules, 'dry-run'),
+        hookInstaller: () => installHooks(),
+      });
+      out(created);
+      break;
+    }
+    case 'enable': {
+      if (!rest[0] || rest[0] === '--list') out(init.moduleList());
+      else out(init.enableModule({ target: ROOT, module: rest[0], dryRun: rest.includes('--dry-run') }));
+      break;
+    }
     case 'doctor': {
       const duplicateBeadIds = findDuplicateBeadIds(path.join(ROOT, '.beads/issues.jsonl'));
       const checks = {
@@ -130,18 +154,28 @@ async function main() {
     case 'bead-new':
     case 'new-task': {
       let args = rest;
-      let phase, milestone, slice, owner, scopeArg;
+      let phase, milestone, slice, owner, scopeArg, priority, depArg;
       [phase, args] = flag(args, 'phase');
       [milestone, args] = flag(args, 'milestone');
       [slice, args] = flag(args, 'slice');
       [owner, args] = flag(args, 'owner');
       [scopeArg, args] = flag(args, 'scope');
+      [priority, args] = flag(args, 'priority');
+      // --dep is repeatable and comma-separated: --dep bd-1,bd-2 --dep bd-3
+      const deps = [];
+      while (args.includes('--dep')) {
+        [depArg, args] = flag(args, 'dep');
+        deps.push(...(depArg || '').split(','));
+      }
+      const depIds = deps.map((d) => d.trim()).filter(Boolean);
       const evidenceRequired = hasFlag(args, 'require-evidence');
       const testFirstRequired = hasFlag(args, 'require-test-first');
       args = args.filter((a) => a !== '--require-evidence' && a !== '--require-test-first');
       out(
         engines.beadsCreate({
           title: args.join(' '),
+          deps: depIds,
+          priority: priority || 'normal',
           phase,
           milestone,
           slice,
@@ -349,7 +383,8 @@ async function main() {
       [branch, args] = flag(args, 'branch');
       [tasks, args] = flag(args, 'import-tasks');
       [gaps, args] = flag(args, 'import-gaps');
-      const target = args.find((a) => !a.startsWith('--'));
+      const targetArg = args.find((a) => !a.startsWith('--'));
+      const target = targetArg ? path.resolve(INVOCATION_CWD, targetArg) : undefined;
       if (!target) {
         out('Usage: fox bootstrap <path-to-repo> [--apply | --undo] [--branch name] [--no-branch] [--allow-dirty]\n                     [--import-tasks <file.md>] [--import-gaps <file.md>] [--with-ci] [--json]\n       --with-ci also installs FOX\'s CI workflows (GitHub/Gitea/Forgejo). Off by default: a\n       repo may not want these, and re-running bootstrap without this flag never reinstalls\n       a workflow you deleted.');
         break;
@@ -506,13 +541,16 @@ async function main() {
 
 Usage: ./bin/fox <command> [args]
 
-  Setup        customize [--preset X] | brand | doctor | introspect | mcp setup|test
+  Setup        init [--full | --modules lore,risk] [--mirrors] [--dry-run]  (minimal by default)
+               enable <module> | enable --list   (tracks, lore, sprints, evidence, risk, authority)
+               customize [--preset X] | brand | doctor | introspect | mcp setup|test
   Quality+     test [filter] [--coverage] [--watch] | hooks [install [--dry-run]|uninstall|status]
   Adopt        bootstrap <repo> [--apply|--undo] [--import-tasks f.md] [--import-gaps f.md]  (plan by default)
                upgrade (deprecated — re-run 'bootstrap .' from a newer FOX checkout instead)
   Status       sync | map | score | digest | handoff
-  Tasks        ready | list | bead-new [--phase X --milestone X --slice X --owner X
-                 --scope "glob,glob" --require-evidence --require-test-first] <title>
+  Tasks        ready | list | bead-new [--dep id[,id] --priority low|normal|high --phase X
+                 --milestone X --slice X --owner X --scope "glob,glob"
+                 --require-evidence --require-test-first] <title>
                claim <id> | release <id>
                close <id> [--evidence X] [--test-evidence X] [--force] | status <id> <state>
   Specs        scout new|list|archive <slug> | lore <title> | lore review <id> [note] | lore stale [--days N]

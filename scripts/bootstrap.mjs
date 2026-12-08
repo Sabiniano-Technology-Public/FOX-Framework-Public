@@ -283,7 +283,11 @@ export function planBootstrap(targetArg, { withCi = false } = {}) {
   }
   const target = path.resolve(targetArg);
   if (!fs.existsSync(target)) throw new Error(`Target does not exist: ${target}`);
-  if (path.resolve(p('.')) === target) throw new Error('Target is the FOX source repo itself — point bootstrap at a different repo.');
+  if (target === path.resolve(p('.'))) {
+    throw new Error(
+      'Target is the directory this CLI runs from — bootstrap needs a separate FOX checkout, not the repo it is installed in.',
+    );
+  }
   const name = path.basename(target);
   const manifest = readManifest(target);
   const mode = manifest ? 'upgrade' : 'install';
