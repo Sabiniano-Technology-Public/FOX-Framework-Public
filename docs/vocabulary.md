@@ -70,12 +70,19 @@ and each one is a real file or a real command today.
 | **range** | the declared scope boundary of a scout *(a fox's home range)* | proposed |
 | **mask** | a redaction rule applied to a session log *(a fox's face markings)* | proposed |
 | **litter** | the beads born together inside one sprint | proposed |
+| **hunt** | a bug investigation from report to fix, when the cause is not yet known | shipped |
+| **pounce** | claiming a ready bead and starting at once, with minimal ceremony | shipped |
+| **cache** | the packed context snapshot a session starts from, so context is gathered once | shipped |
+| **council** | adversarial review of a contested decision: builder against red team | shipped |
+| **migrate** | adopting or upgrading a repository, guided by `BOOTSTRAP.md` | shipped |
 
 The five proposed words exist because the things they name already exist in the
 code — a spawned agent, a checkout, a `--scope` list, `scripts/lib/redact.mjs`, a
 sprint's bead set — and were being described in three sentences each. Naming them
 is cheaper than explaining them.
 
+
+Ten of the words above already ship as agent skills under `.agents/skills/fox-*` — `den`, `scout`, `lore`, `sprint`, `fleet`, `hunt`, `pounce`, `cache`, `council`, `migrate` — so an agent handed the word gets the procedure with it. Read those before inventing a second word for an action that already has one.
 `on first use` means the folder ships with a README and a `.gitkeep`, and the
 register file appears the first time you record something (`./bin/fox source add`,
 `./bin/fox gap add`). The path in the command is the same path in this table.
@@ -108,7 +115,7 @@ reach for when the thing is heavy, mechanical or archival rather than animal.
 | **steward** | the role that owns a repository | — |
 | **magister** | the maintainer role, as a title rather than a permission bit | — |
 | **exarch** | the owner of one area, delegated | — |
-| **conclave** | a multi-agent review that convenes and disperses | — |
+| **conclave** | the forge word for what `fox-council` convenes: a review that assembles, rules and disperses | — |
 | **curator** | the role that keeps the archive from rotting | — |
 | **bastion** | a protected branch, or the one host you may enter through | crowded |
 | **monolith** | the single-file or single-binary deployment | — |
