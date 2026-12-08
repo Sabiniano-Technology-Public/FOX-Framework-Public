@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           OLD="xgrayfoxss21/FOX-Framework---Focus-Orchestration-eXecution"
           NEW="Sabiniano-Technology-Public/FOX-Framework-Public"
-          grep -rl "$OLD" --exclude-dir=.git . | while read -r f; do sed -i "s|$OLD|$NEW|g" "$f"; done
+          grep -rl "$OLD" --exclude-dir=.git --exclude=import-showcase.yml . | while read -r f; do sed -i "s|$OLD|$NEW|g" "$f"; done
 
       - name: Add live tour line to README
         run: |
@@ -49,11 +49,13 @@ jobs:
           set -euo pipefail
           git config user.name "fox-import"
           git config user.email "actions@users.noreply.github.com"
-          git rm -q .github/workflows/import-showcase.yml
+          rm -f .github/workflows/import-showcase.yml
           git add -A
-          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "Add the FOX showcase site and point install URLs at this public repo"; fi
+          if git diff --cached --quiet; then echo "nothing staged"; else git commit -m "Add the FOX showcase site and point install URLs at this public repo"; fi
+          pushed=0
           for i in 1 2 3 4 5; do
             git pull --rebase --autostash origin main >/dev/null 2>&1 || true
-            if GIT_TERMINAL_PROMPT=0 git push origin HEAD:main; then echo pushed; break; fi
+            if git push origin HEAD:main; then pushed=1; break; fi
             sleep 5
           done
+          test "$pushed" = 1 || { echo "push failed after retries"; exit 1; }
