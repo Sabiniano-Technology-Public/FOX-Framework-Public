@@ -80,7 +80,7 @@ What you can count on:
 
 ```sh
 git clone <this-repo>
-cd FOX-Framework---Focus-Orchestration-eXecution
+cd FOX-Framework-Public
 ./bin/fox doctor        # verify your environment (no installs needed)
 ./bin/fox scout new my-first-change
 ./bin/fox bead-new "Describe the first task"
