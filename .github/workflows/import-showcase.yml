@@ -27,7 +27,6 @@ jobs:
           mkdir -p assets docs
           cp site/assets/site.css site/assets/site.js site/assets/logo.png site/assets/favicon.png ./assets/
           cp site/docs/concepts.md site/docs/workflow.md site/docs/anatomy.md site/docs/cli.md site/docs/adopt.md ./docs/
-          cp site/.github/workflows/pages.yml ./.github/workflows/pages.yml
           rm -rf site
 
       - name: Point install URLs at this public repo
@@ -49,7 +48,6 @@ jobs:
           set -euo pipefail
           git config user.name "fox-import"
           git config user.email "actions@users.noreply.github.com"
-          rm -f .github/workflows/import-showcase.yml
           git add -A
           if git diff --cached --quiet; then echo "nothing staged"; else git commit -m "Add the FOX showcase site and point install URLs at this public repo"; fi
           pushed=0
