@@ -20,10 +20,11 @@ jobs:
       - run: python3 assets/social-card.py
       - name: commit the card
         run: |
+          set -euo pipefail
           git config user.name "fox-bot"
           git config user.email "fox-bot@users.noreply.github.com"
           git add assets/social-card.png
           if git diff --cached --quiet; then echo "card unchanged"; exit 0; fi
           git commit -m "assets: render 1280x640 social card"
-          git push
+          git push origin HEAD:main
       - run: sha256sum assets/social-card.png && ls -l assets/social-card.png
