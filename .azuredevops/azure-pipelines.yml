@@ -1,0 +1,16 @@
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '20.x'
+  - script: node bin/fox doctor
+    displayName: 'fox doctor'
+  - script: node bin/fox score
+    displayName: 'fox score'
+  - script: node bin/fox sweep
+    displayName: 'fox sweep (license/secret checks)'

@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────────────────
+# FOX (Focus Orchestration & eXecution) — single source of truth.
+# Edit this file by hand, or run `./bin/fox customize` for a guided wizard.
+# ─────────────────────────────────────────────────────────────────────────
+
+ui_mode: starter
+preset: solo-indie
+forge: auto
+licensing:
+  allowed: [MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC]
+  banned: [AGPL-3.0, SSPL, BSL]
+agile:
+  sprint_length_days: 14
+  default_token_budget: 2000000
+  default_usd_budget: 25
+  degrade_threshold_pct: 80
+  lore_review_days: 90
+pages:
+  enabled: false
+  allow_github_api_writes: false
+  redact_burrow_paths: true
+whitelabel:
+  product_name: FOX Mission Control
+  short_prefix: FOX
+  org_name: Shiy Sabiniano
+  tagline: Zero-Install Spec-Driven AI Orchestration
+  logo_url: ./assets/logo.svg
+  favicon_url: ./assets/favicon.svg
+  custom_domain: 
+  theme:
+    preset: ember
+    primary_color: "#f97316"
+    accent_color: "#38bdf8"
+    bg_dark: "#0b0f19"
+    bg_light: "#f8fafc"
+  footer:
+    show_powered_by: true
+    custom_links: []
+socials:
+  github: "https://github.com/xgrayfoxss21"
+  x: "https://x.com/ShiySabiniano"
+  linkedin: "https://www.linkedin.com/in/shiy-sabiniano"
+agents:
+  enabled: [claude-code, codex, gemini-cli, opencode, cursor]
+router:
+  url_env: FOX_ROUTER_URL

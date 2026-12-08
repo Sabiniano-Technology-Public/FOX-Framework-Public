@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0b0f19"/>
+  <path d="M32 10 L50 24 L50 54 L14 54 L14 24 Z" fill="#f97316"/>
+  <circle cx="32" cy="34" r="8" fill="#38bdf8"/>
+  <text x="32" y="39" font-family="monospace" font-size="10" fill="#0b0f19" text-anchor="middle">FO</text>
+</svg>

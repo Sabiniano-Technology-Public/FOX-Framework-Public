@@ -1,0 +1,19 @@
+name: Bug Hunt
+description: Report a bug
+title: "[Hunt] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+  - type: input
+    id: fox-doctor
+    attributes:
+      label: Output of ./bin/fox doctor

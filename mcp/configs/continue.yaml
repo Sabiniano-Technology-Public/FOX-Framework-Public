@@ -1,0 +1,4 @@
+mcpServers:
+  - name: fox
+    command: node
+    args: ["/home/claude/fox-framework---focused-orchestration-execution/mcp/fox-mcp.mjs"]

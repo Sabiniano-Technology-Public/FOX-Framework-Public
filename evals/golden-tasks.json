@@ -1,0 +1,5 @@
+[
+  { "name": "constitution-exists", "expect_file": "THE_DEN.md" },
+  { "name": "repo-map-exists", "expect_file": "REPO_MAP.md" },
+  { "name": "trails-exists", "expect_file": "TRAILS.md" }
+]

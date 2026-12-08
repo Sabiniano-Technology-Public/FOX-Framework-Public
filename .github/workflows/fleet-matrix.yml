@@ -1,0 +1,19 @@
+name: Fleet Matrix
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  dispatch:
+    if: github.event.label.name == 'fox:fleet'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Spawn fleet worker for this issue
+        run: |
+          SLUG=$(echo "${{ github.event.issue.title }}" | tr '[:upper:] ' '[:lower:]-' | tr -cd 'a-z0-9-')
+          node bin/fox scout new "$SLUG" || true
+          node bin/fox fleet up "$SLUG" || true

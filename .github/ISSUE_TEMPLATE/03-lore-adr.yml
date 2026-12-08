@@ -1,0 +1,21 @@
+name: Lore (Architectural Decision)
+description: Propose or record an architectural decision
+title: "[Lore] "
+labels: ["lore"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision
+    validations:
+      required: true
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Consequences

@@ -1,0 +1,48 @@
+name: FOX reusable CI
+# Canonical FOX validation job. Called two ways:
+#  1. Locally, by this repo's own .github/workflows/fox-ci.yml
+#     (`uses: ./.github/workflows/fox-reusable.yml`), so FOX tests itself
+#     with the exact same steps every adopter gets.
+#  2. Remotely, by any repo FOX has been bootstrapped into with --with-ci:
+#     their .github/workflows/fox-ci.yml is a thin caller
+#     (`uses: <owner>/<fox-repo>/.github/workflows/fox-reusable.yml@<ref>`).
+#     That means a fix shipped here reaches every adopter on their next CI
+#     run, with nothing to re-copy or re-sync.
+#
+# Gitea and Forgejo Actions don't reliably support cross-repo
+# `workflow_call` the way GitHub does, so for those forges `fox sync`
+# mirrors this file's steps into a standalone copy
+# (.gitea/workflows/fox-ci.yaml, .forgejo/workflows/fox-ci.yaml) instead —
+# see scripts/sync-mirrors.mjs.
+on:
+  workflow_call:
+
+jobs:
+  validate:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Doctor
+        run: node bin/fox doctor
+      - name: Test suite (node --test, zero dependencies)
+        run: node bin/fox test --coverage
+      - name: Secret / banned-license scan
+        run: node bin/fox sweep
+      - name: Contract validation
+        run: node bin/fox contract
+      - name: CLI smoke test
+        run: |
+          node bin/fox ready
+          node bin/fox score
+      - name: MCP server smoke test
+        run: node bin/fox mcp test
+      - name: Hook installer smoke test
+        run: node bin/fox hooks install --dry-run

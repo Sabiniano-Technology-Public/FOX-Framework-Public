@@ -1,0 +1,8 @@
+name: FOX CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  fox:
+    uses: ./.github/workflows/fox-reusable.yml

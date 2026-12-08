@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "example-cross-repo-contract",
+  "type": "object",
+  "description": "Placeholder contract. Replace with a real OpenAPI/JSON-Schema file describing an API boundary shared between two of your repos, then run `./bin/fox contract` to validate it structurally.",
+  "properties": {
+    "example_field": { "type": "string" }
+  }
+}

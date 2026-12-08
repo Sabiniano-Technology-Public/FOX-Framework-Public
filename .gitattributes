@@ -1,0 +1,19 @@
+# Keep local, per-repo state from being clobbered by `./bin/fox upgrade`
+# pulling in upstream framework changes.
+fox.config.yaml merge=ours
+sprints/** merge=ours
+burrows/** merge=ours
+ledger/** merge=ours
+checkpoints/** merge=ours
+HANDOFF.md merge=ours
+.beads/issues.jsonl merge=ours
+evidence/** merge=ours
+risk/** merge=ours
+authority/** merge=ours
+sessions/** merge=ours
+lore/reviews.jsonl merge=ours
+COMMANDS.md merge=ours
+
+* text=auto eol=lf
+*.mjs text eol=lf
+*.sh text eol=lf

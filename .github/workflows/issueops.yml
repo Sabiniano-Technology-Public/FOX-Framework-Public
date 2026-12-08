@@ -1,0 +1,26 @@
+name: IssueOps
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  dispatch:
+    if: startsWith(github.event.comment.body, '/fox')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run requested fox subcommand
+        env:
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          SUB=$(echo "$COMMENT" | awk '{print $2}')
+          case "$SUB" in
+            score) node bin/fox score ;;
+            digest) node bin/fox digest ;;
+            *) echo "Unsupported /fox subcommand in CI context: $SUB" ;;
+          esac

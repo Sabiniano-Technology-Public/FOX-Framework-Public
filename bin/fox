@@ -1,0 +1,538 @@
+#!/usr/bin/env node
+// FOX (Focus Orchestration & eXecution) — zero-dependency CLI.
+// Every subcommand is implemented with built-in Node.js only.
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+import { execSync } from 'node:child_process';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+process.chdir(ROOT);
+
+const { loadConfig } = await import('../scripts/lib/config.mjs');
+const engines = await import('../scripts/native-engines.mjs');
+const { syncAll } = await import('../scripts/sync-trails.mjs');
+const { generateRepoMap } = await import('../scripts/generate-repo-map.mjs');
+const { scoreReadiness } = await import('../scripts/score-readiness.mjs');
+const { generateDigest } = await import('../scripts/generate-digest.mjs');
+const { generateHandoff } = await import('../scripts/generate-handoff.mjs');
+const { replayTimeline, replayAll } = await import('../scripts/replay-timeline.mjs');
+const { packContext } = await import('../scripts/pack-context.mjs');
+const { verifyContracts } = await import('../scripts/verify-contracts.mjs');
+const { runEvals } = await import('../scripts/run-evals.mjs');
+const { sweepHygiene } = await import('../scripts/sweep-hygiene.mjs');
+const { customize } = await import('../scripts/customize-fox.mjs');
+const { createSkill, installSkill } = await import('../scripts/create-skill.mjs');
+const { acquireLock, releaseLock, listLocks } = await import('../scripts/task-lock.mjs');
+const { logStep, resumeInfo } = await import('../scripts/checkpoint.mjs');
+const { fleetUp, fleetStatus, fleetPause, fleetApprove, fleetDown } = await import('../scripts/fleet-supervisor.mjs');
+const { renderTUI } = await import('../scripts/tui-cockpit.mjs');
+const { applyWhitelabel } = await import('../scripts/apply-whitelabel.mjs');
+const { togglePages, pagesStatus } = await import('../scripts/toggle-pages.mjs');
+const { githubInit } = await import('../scripts/github-init.mjs');
+const { forgeSync } = await import('../scripts/forge-sync.mjs');
+const { upgradeFox } = await import('../scripts/upgrade-fox.mjs');
+const router = await import('../router/fox-router.mjs');
+const evidence = await import('../scripts/lib/evidence.mjs');
+const risk = await import('../scripts/lib/risk.mjs');
+const authority = await import('../scripts/lib/authority.mjs');
+const { logSession, listSessions } = await import('../scripts/log-session.mjs');
+const { reviewLore, listStaleLore } = await import('../scripts/lib/lore-review.mjs');
+const { checkScope } = await import('../scripts/check-scope.mjs');
+const { writeCommandsDoc } = await import('../scripts/introspect-repo.mjs');
+const { runTests } = await import('../scripts/run-tests.mjs');
+const bootstrap = await import('../scripts/bootstrap.mjs');
+const { installHooks, hooksStatus, uninstallHooks } = await import('../scripts/install-hooks.mjs');
+const { findDuplicateBeadIds } = await import('../scripts/lib/duplicate-beads.mjs');
+
+const [, , cmd, ...rest] = process.argv;
+
+function cfg() {
+  return loadConfig();
+}
+
+function out(x) {
+  console.log(typeof x === 'string' ? x : JSON.stringify(x, null, 2));
+}
+
+// Pulls `--flag value` pairs out of an args array; returns [value, leftoverArgs].
+function flag(args, name) {
+  const idx = args.indexOf(`--${name}`);
+  if (idx === -1) return [null, args];
+  const value = args[idx + 1];
+  const leftover = [...args.slice(0, idx), ...args.slice(idx + 2)];
+  return [value, leftover];
+}
+
+function hasFlag(args, name) {
+  return args.includes(`--${name}`);
+}
+
+async function main() {
+  switch (cmd) {
+    // ───────────────────────── setup / status ─────────────────────────
+    case 'customize': {
+      const presetIdx = rest.indexOf('--preset');
+      const overrides = presetIdx !== -1 && rest[presetIdx + 1] ? { preset: rest[presetIdx + 1] } : {};
+      out(customize(overrides));
+      break;
+    }
+    case 'brand':
+      out(applyWhitelabel(cfg()));
+      break;
+    case 'doctor': {
+      const duplicateBeadIds = findDuplicateBeadIds(path.join(ROOT, '.beads/issues.jsonl'));
+      const checks = {
+        node_version: process.version,
+        config_present: fs.existsSync(path.join(ROOT, 'fox.config.yaml')),
+        beads_present: fs.existsSync(path.join(ROOT, '.beads/issues.jsonl')),
+        git_repo: fs.existsSync(path.join(ROOT, '.git')),
+        tests_present: fs.existsSync(path.join(ROOT, 'test')),
+        hooks: hooksStatus(),
+        duplicate_bead_ids: duplicateBeadIds.length
+          ? { ok: false, ids: duplicateBeadIds, note: 'Same bead id appears more than once in .beads/issues.jsonl — likely two branches both claimed it and a merge/resolution kept both lines instead of conflicting. Resolve by hand: keep one line per id.' }
+          : { ok: true },
+        symlinks_supported: (() => {
+          try {
+            const t = path.join(ROOT, '.fox-symlink-test');
+            fs.symlinkSync(ROOT, t);
+            fs.unlinkSync(t);
+            return true;
+          } catch {
+            return false;
+          }
+        })(),
+      };
+      out(checks);
+      break;
+    }
+    case 'sync':
+      out(syncAll());
+      break;
+    case 'map':
+      out({ files_indexed: generateRepoMap() });
+      break;
+    case 'score':
+      out(scoreReadiness());
+      break;
+    case 'digest':
+      out({ written: generateDigest() });
+      break;
+    case 'handoff':
+      out({ written: generateHandoff() });
+      break;
+
+    // ───────────────────────── task graph (beads) ─────────────────────────
+    case 'ready':
+      out(engines.beadsReady());
+      break;
+    case 'bead-new':
+    case 'new-task': {
+      let args = rest;
+      let phase, milestone, slice, owner, scopeArg;
+      [phase, args] = flag(args, 'phase');
+      [milestone, args] = flag(args, 'milestone');
+      [slice, args] = flag(args, 'slice');
+      [owner, args] = flag(args, 'owner');
+      [scopeArg, args] = flag(args, 'scope');
+      const evidenceRequired = hasFlag(args, 'require-evidence');
+      const testFirstRequired = hasFlag(args, 'require-test-first');
+      args = args.filter((a) => a !== '--require-evidence' && a !== '--require-test-first');
+      out(
+        engines.beadsCreate({
+          title: args.join(' '),
+          phase,
+          milestone,
+          slice,
+          owner,
+          acceptance_evidence_required: evidenceRequired,
+          require_test_first: testFirstRequired,
+          scope: scopeArg ? scopeArg.split(',') : [],
+        })
+      );
+      break;
+    }
+    case 'claim': {
+      // Self-healing: if FOX's hooks are missing or stale, install them now so
+      // scope/secret enforcement is live for the work being claimed.
+      if (!process.env.FOX_SKIP_HOOKS && !hooksStatus().healthy) installHooks();
+      out(engines.beadsClaim(rest[0], rest[1] || process.env.USER || 'agent'));
+      break;
+    }
+    case 'release':
+      out(engines.beadsRelease(rest[0]));
+      break;
+    case 'close': {
+      let args = rest.slice(1);
+      let evidenceVal, testEvidenceVal;
+      [evidenceVal, args] = flag(args, 'evidence');
+      [testEvidenceVal, args] = flag(args, 'test-evidence');
+      const force = hasFlag(args, 'force');
+      out(engines.beadsClose(rest[0], { evidence: evidenceVal, testEvidence: testEvidenceVal, force }));
+      break;
+    }
+    case 'status': {
+      // fox status <id> <new-status> — moves a bead through the richer
+      // planned/ready/open/in_progress/blocked/in_review/closed/hold
+      // taxonomy without requiring the acceptance-evidence gate close() has.
+      out(engines.beadsSetStatus(rest[0], rest[1]));
+      break;
+    }
+    case 'list':
+      out(engines.beadsList());
+      break;
+
+    // ───────────────────────── evidence (source + discrepancy registers) ──
+    case 'source': {
+      const sub = rest[0];
+      if (sub === 'add') {
+        let args = rest.slice(1);
+        let kind, location, notes;
+        [kind, args] = flag(args, 'kind');
+        [location, args] = flag(args, 'location');
+        [notes, args] = flag(args, 'notes');
+        out(evidence.sourceAdd({ label: args.join(' '), kind: kind || undefined, location: location || '', notes: notes || '' }));
+      } else if (sub === 'list') {
+        out(evidence.sourceList());
+      } else if (sub === 'precedence') {
+        out({ wins: evidence.sourcePrecedence(rest[1], rest[2]) });
+      } else {
+        out('Usage: fox source add [--kind live_read|dated_result|audit_runbook|design_conversation|generated_illustration] [--location X] [--notes X] <label> | list | precedence <idA> <idB>');
+      }
+      break;
+    }
+    case 'discrepancy': {
+      const sub = rest[0];
+      if (sub === 'add') {
+        let args = rest.slice(1);
+        let sources, resolution;
+        [sources, args] = flag(args, 'sources');
+        [resolution, args] = flag(args, 'resolution');
+        const sepIdx = args.indexOf('--vs');
+        const claimA = args.slice(0, sepIdx === -1 ? args.length : sepIdx).join(' ');
+        const claimB = sepIdx === -1 ? '' : args.slice(sepIdx + 1).join(' ');
+        out(
+          evidence.discrepancyAdd({
+            claim_a: claimA,
+            claim_b: claimB,
+            sources: sources ? sources.split(',') : [],
+            resolution: resolution || '',
+          })
+        );
+      } else if (sub === 'resolve') {
+        out(evidence.discrepancyResolve(rest[1], rest.slice(2).join(' ')));
+      } else if (sub === 'list') {
+        const statusIdx = rest.indexOf('--status');
+        out(evidence.discrepancyList({ status: statusIdx !== -1 ? rest[statusIdx + 1] : null }));
+      } else {
+        out('Usage: fox discrepancy add <claim A> --vs <claim B> [--sources id1,id2] [--resolution X] | resolve <id> <resolution text> | list [--status open|resolved]');
+      }
+      break;
+    }
+
+    // ───────────────────────── risk / gap register ─────────────────────────
+    case 'gap': {
+      const sub = rest[0];
+      if (sub === 'add') {
+        let args = rest.slice(1);
+        let consequence, owner, severity, closurePlan;
+        [consequence, args] = flag(args, 'consequence');
+        [owner, args] = flag(args, 'owner');
+        [severity, args] = flag(args, 'severity');
+        [closurePlan, args] = flag(args, 'closure-plan');
+        out(
+          risk.gapAdd({
+            gap: args.join(' '),
+            consequence: consequence || '',
+            owner: owner || null,
+            severity: severity || 'medium',
+            closure_plan: closurePlan || '',
+          })
+        );
+      } else if (sub === 'resolve') {
+        out(risk.gapResolve(rest[1], rest.slice(2).join(' ')));
+      } else if (sub === 'list') {
+        const statusIdx = rest.indexOf('--status');
+        out(risk.gapList({ status: statusIdx !== -1 ? rest[statusIdx + 1] : null }));
+      } else {
+        out('Usage: fox gap add [--consequence X] [--owner X] [--severity low|medium|high|critical] [--closure-plan X] <gap text> | resolve <id> <note> | list [--status open|resolved]');
+      }
+      break;
+    }
+
+    // ───────────────────────── per-agent session logs ─────────────────────
+    case 'session-log': {
+      let args = rest;
+      let agent, scout;
+      [agent, args] = flag(args, 'agent');
+      [scout, args] = flag(args, 'scout');
+      const todoIdx = args.indexOf('--todo');
+      const summary = (todoIdx === -1 ? args : args.slice(0, todoIdx)).join(' ');
+      const stillToDo = todoIdx === -1 ? [] : args.slice(todoIdx + 1).join(' ').split(';').map((s) => s.trim()).filter(Boolean);
+      out({ written: logSession({ agent: agent || process.env.USER || 'agent', summary, scout, stillToDo }) });
+      break;
+    }
+    case 'sessions':
+      out(listSessions(rest[0] || null));
+      break;
+
+    // ───────────────────────── cross-repo authority register ──────────────
+    case 'authority': {
+      const sub = rest[0];
+      if (sub === 'add') {
+        let args = rest.slice(1);
+        let repo, note;
+        [repo, args] = flag(args, 'repo');
+        [note, args] = flag(args, 'note');
+        out(authority.authorityAdd({ subject: args.join(' '), canonical_repo: repo, note: note || '' }));
+      } else if (sub === 'check') {
+        out(authority.authorityCheck(rest.slice(1).join(' ')));
+      } else {
+        out(authority.authorityList());
+      }
+      break;
+    }
+
+    // ───────────────────────── scouts (specs) ─────────────────────────
+    case 'scout': {
+      const sub = rest[0];
+      if (sub === 'new') out({ created: engines.scoutNew(rest[1]) });
+      else if (sub === 'list') out(engines.scoutList());
+      else if (sub === 'archive') out({ archived: engines.scoutArchive(rest[1]) });
+      else out('Usage: fox scout new|list|archive <slug>');
+      break;
+    }
+
+    // ───────────────────────── lore (MADR) ─────────────────────────
+    case 'lore': {
+      if (rest[0] === 'review') {
+        out(reviewLore(rest[1], rest.slice(2).join(' ')));
+      } else if (rest[0] === 'stale') {
+        let args = rest.slice(1);
+        let days;
+        [days, args] = flag(args, 'days');
+        out(listStaleLore({ maxDays: days ? parseInt(days, 10) : undefined }));
+      } else {
+        out({ created: engines.loreNew(rest.join(' ')) });
+      }
+      break;
+    }
+
+    // ───────────────────────── task scoping ─────────────────────────
+    case 'scope': {
+      if (rest[0] === 'check') {
+        out(checkScope({}));
+      } else {
+        out('Usage: fox scope check');
+      }
+      break;
+    }
+
+    // ───────────────────────── repo-introspecting commands ─────────────────
+    case 'introspect':
+      out(writeCommandsDoc());
+      break;
+
+    // ───────────────────────── test suite ─────────────────────────
+    case 'test': {
+      const filter = rest.find((a) => !a.startsWith('--')) || null;
+      const { exitCode } = runTests({ filter, coverage: rest.includes('--coverage'), watch: rest.includes('--watch') });
+      process.exit(exitCode);
+    }
+
+    // ───────────────────────── bootstrap / adopt / upgrade ─────────────────
+    case 'bootstrap':
+    case 'adopt': {
+      let args = rest;
+      let branch, tasks, gaps;
+      [branch, args] = flag(args, 'branch');
+      [tasks, args] = flag(args, 'import-tasks');
+      [gaps, args] = flag(args, 'import-gaps');
+      const target = args.find((a) => !a.startsWith('--'));
+      if (!target) {
+        out('Usage: fox bootstrap <path-to-repo> [--apply | --undo] [--branch name] [--no-branch] [--allow-dirty]\n                     [--import-tasks <file.md>] [--import-gaps <file.md>] [--with-ci] [--json]\n       --with-ci also installs FOX\'s CI workflows (GitHub/Gitea/Forgejo). Off by default: a\n       repo may not want these, and re-running bootstrap without this flag never reinstalls\n       a workflow you deleted.');
+        break;
+      }
+      const withCi = args.includes('--with-ci');
+      if (args.includes('--undo')) { out(bootstrap.undoBootstrap(target)); break; }
+      if (args.includes('--apply')) {
+        out(bootstrap.applyBootstrap(target, {
+          branch: branch || undefined,
+          noBranch: args.includes('--no-branch'),
+          allowDirty: args.includes('--allow-dirty'),
+          imports: { tasks, gaps },
+          withCi,
+        }));
+        break;
+      }
+      const plan = bootstrap.planBootstrap(target, { withCi });
+      if (args.includes('--json')) { out(plan); break; }
+      const icon = { add: '+', update: '~', 'append-block': '»', merge: '»', link: '↪', keep: '=', unchanged: '·', skip: '!' };
+      const fromNote = plan.upgradingFrom ? ` — was ${plan.upgradingFrom.version} (${plan.upgradingFrom.sha})` : '';
+      console.log(`FOX ${plan.fox.version} (${plan.fox.sha}) → ${plan.target}  [${plan.mode}${fromNote}]`);
+      if (!plan.git.isRepo) console.log('  ⚠ not a git repo — run `git init` there before --apply');
+      else if (plan.git.dirty) console.log('  ⚠ uncommitted changes — commit/stash before --apply');
+      console.log('');
+      const interesting = plan.actions.filter((a) => a.action !== 'unchanged');
+      const groups = {};
+      for (const a of interesting) (groups[a.action] = groups[a.action] || []).push(a);
+      const labels = { add: 'Add', update: 'Update (FOX-owned, unmodified)', 'append-block': 'Append a marked FOX block (your content kept)', merge: 'Merge (your entries kept)', link: 'Link to existing layout', keep: 'Keep yours (FOX skips)', skip: 'Skip — needs your attention' };
+      for (const [action, list] of Object.entries(groups)) {
+        console.log(`${icon[action] || '?'} ${labels[action] || action}: ${list.length}`);
+        const show = action === 'add' && list.length > 12 ? list.filter((a) => a.kind !== 'framework').concat([{ path: `…plus ${list.filter((a) => a.kind === 'framework').length} framework files (bin/, scripts/, router/, mcp/, test/fox/, skills)` }]) : list;
+        for (const a of show) console.log(`    ${a.path}${a.reason ? `  — ${a.reason}` : a.to ? `  → ${a.to}` : ''}`);
+      }
+      console.log(`\nNothing has been written. Apply on a new branch with:\n  ./bin/fox bootstrap ${target} --apply`);
+      break;
+    }
+
+    // ───────────────────────── git hooks ─────────────────────────
+    case 'hooks': {
+      const sub = rest[0];
+      if (sub === 'install') out(installHooks({ dryRun: rest.includes('--dry-run') }));
+      else if (sub === 'uninstall') out(uninstallHooks());
+      else out(hooksStatus());
+      break;
+    }
+
+    // ───────────────────────── locks / concurrency ─────────────────────────
+    case 'lock':
+      out(acquireLock(rest[0], rest[1] || 'agent'));
+      break;
+    case 'unlock':
+      releaseLock(rest[0]);
+      out({ ok: true });
+      break;
+    case 'locks':
+      out(listLocks());
+      break;
+
+    // ───────────────────────── checkpoints ─────────────────────────
+    case 'checkpoint': {
+      const [scoutId, stepId, status] = rest;
+      out(logStep(scoutId, { step_id: stepId, status: status || 'ok' }));
+      break;
+    }
+    case 'resume':
+      out(resumeInfo(rest[0]));
+      break;
+    case 'replay':
+      out(rest[0] ? replayTimeline(rest[0]) : replayAll());
+      break;
+
+    // ───────────────────────── context / fleet ─────────────────────────
+    case 'pack':
+      out({ written: packContext(rest[0]) });
+      break;
+    case 'fleet': {
+      const sub = rest[0];
+      if (sub === 'up') out(fleetUp(rest[1]));
+      else if (sub === 'status') out(fleetStatus());
+      else if (sub === 'pause') out(fleetPause(rest[1]));
+      else if (sub === 'approve') out(fleetApprove(rest[1]));
+      else if (sub === 'down') out(fleetDown(rest[1]));
+      else out('Usage: fox fleet up|status|pause|approve|down <scout-id>');
+      break;
+    }
+    case 'tui':
+      console.log(renderTUI());
+      break;
+
+    // ───────────────────────── finops / router ─────────────────────────
+    case 'budget':
+      out(router.currentTier(cfg()));
+      break;
+    case 'route': {
+      const result = await router.routeTask({ title: rest.join(' ') });
+      out(result);
+      break;
+    }
+
+    // ───────────────────────── skills ─────────────────────────
+    case 'new-skill':
+      out({ created: createSkill(rest[0]) });
+      break;
+    case 'skill': {
+      if (rest[0] === 'install') out({ installed: await installSkill(rest[1]) });
+      else out('Usage: fox skill install <owner/repo/skill-name>');
+      break;
+    }
+
+    // ───────────────────────── quality gates ─────────────────────────
+    case 'contract':
+      out(verifyContracts());
+      break;
+    case 'eval':
+      out(runEvals());
+      break;
+    case 'sweep':
+      out(sweepHygiene(cfg()));
+      break;
+
+    // ───────────────────────── pages / forge / upgrade ─────────────────────────
+    case 'pages': {
+      const sub = rest[0];
+      if (sub === 'on' || sub === 'off') out({ enabled: togglePages(sub) });
+      else out({ enabled: pagesStatus() });
+      break;
+    }
+    case 'github-init':
+      out(githubInit());
+      break;
+    case 'forge-sync':
+    case 'gh-sync':
+      out(forgeSync(cfg().forge));
+      break;
+    case 'upgrade':
+      out(upgradeFox());
+      break;
+
+    // ───────────────────────── mcp ─────────────────────────
+    case 'mcp': {
+      const sub = rest[0];
+      if (sub === 'setup') {
+        execSync(`node "${path.join(ROOT, 'scripts/mcp-setup.mjs')}"`, { stdio: 'inherit' });
+      } else if (sub === 'test') {
+        out({ ok: fs.existsSync(path.join(ROOT, 'mcp/fox-mcp.mjs')) });
+      } else {
+        out('Usage: fox mcp setup|test');
+      }
+      break;
+    }
+
+    default:
+      console.log(`FOX (Focus Orchestration & eXecution) — zero-install CLI
+
+Usage: ./bin/fox <command> [args]
+
+  Setup        customize [--preset X] | brand | doctor | introspect | mcp setup|test
+  Quality+     test [filter] [--coverage] [--watch] | hooks [install [--dry-run]|uninstall|status]
+  Adopt        bootstrap <repo> [--apply|--undo] [--import-tasks f.md] [--import-gaps f.md]  (plan by default)
+               upgrade (deprecated — re-run 'bootstrap .' from a newer FOX checkout instead)
+  Status       sync | map | score | digest | handoff
+  Tasks        ready | list | bead-new [--phase X --milestone X --slice X --owner X
+                 --scope "glob,glob" --require-evidence --require-test-first] <title>
+               claim <id> | release <id>
+               close <id> [--evidence X] [--test-evidence X] [--force] | status <id> <state>
+  Specs        scout new|list|archive <slug> | lore <title> | lore review <id> [note] | lore stale [--days N]
+  Scoping      scope check — verify staged files against your claimed bead(s)' --scope
+  Concurrency  lock <id> | unlock <id> | locks
+  Durability   checkpoint <scout> <step> [ok|failed] | resume <scout> | replay [scout]
+  Fleet        fleet up|status|pause|approve|down <scout-id> | tui
+  FinOps       budget | route <description>
+  Skills       new-skill <name> | skill install <owner/repo/skill>
+  Quality      contract | eval | sweep
+  Evidence     source add|list|precedence | discrepancy add|resolve|list
+  Risk         gap add|resolve|list
+  Journal      session-log [--agent X --scout X] <summary> [--todo <item>;<item>] | sessions [agent]
+  Authority    authority add --repo X [--note X] <subject> | check <subject> | (no args) list
+  Publishing   pages on|off|status | github-init | forge-sync
+`);
+  }
+}
+
+main().catch((e) => {
+  console.error(`[fox] Error: ${e.message}`);
+  process.exit(1);
+});

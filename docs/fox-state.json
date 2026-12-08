@@ -1,0 +1,109 @@
+{
+  "generated": "2026-12-06T08:13:22.058Z",
+  "score": 100,
+  "checks": [
+    {
+      "name": "Constitution present",
+      "pass": true,
+      "weight": 20
+    },
+    {
+      "name": "Task graph has entries",
+      "pass": true,
+      "weight": 15
+    },
+    {
+      "name": "At least one unblocked task",
+      "pass": true,
+      "weight": 15
+    },
+    {
+      "name": "No stale scouts beyond 1",
+      "pass": true,
+      "weight": 10
+    },
+    {
+      "name": "HANDOFF.md exists",
+      "pass": true,
+      "weight": 10
+    },
+    {
+      "name": "REPO_MAP.md exists",
+      "pass": true,
+      "weight": 10
+    },
+    {
+      "name": "License present",
+      "pass": true,
+      "weight": 10
+    },
+    {
+      "name": "fox.config.yaml present",
+      "pass": true,
+      "weight": 10
+    },
+    {
+      "name": "Automated test suite present",
+      "pass": true,
+      "weight": 10
+    },
+    {
+      "name": "COMMANDS.md present",
+      "pass": true,
+      "weight": 5
+    }
+  ],
+  "scouts": [
+    "add-auth-sso",
+    "optimize-query-cache"
+  ],
+  "tasks": [
+    {
+      "id": "bd-d9ad4b",
+      "title": "Design SSO login flow",
+      "description": "",
+      "status": "open",
+      "deps": [],
+      "scout": null,
+      "priority": "normal",
+      "assignee": null,
+      "created": "2026-12-06T06:42:31.905Z",
+      "updated": "2026-12-06T06:42:31.906Z"
+    }
+  ],
+  "ready": [
+    {
+      "id": "bd-d9ad4b",
+      "title": "Design SSO login flow",
+      "description": "",
+      "status": "open",
+      "deps": [],
+      "scout": null,
+      "priority": "normal",
+      "assignee": null,
+      "created": "2026-12-06T06:42:31.905Z",
+      "updated": "2026-12-06T06:42:31.906Z"
+    }
+  ],
+  "milestones_md": "# MILESTONES.md\n\n| Milestone | Target | Status |\n|---|---|---|\n| v0.1 — Core CLI + task graph + specs | 2026-12 | In progress |\n| v0.2 — MCP server wired into daily agents | 2026-12 | Planned |\n| v0.3 — First real project standardized on FOX | 2027-01 | Planned |\n",
+  "finops": {
+    "spent_usd": 0.63,
+    "rows": [
+      {
+        "ts": "2026-12-06T06:00:00.000Z",
+        "model": "balanced",
+        "tokens": 42000,
+        "usd": 0.63,
+        "scout": "add-auth-sso"
+      }
+    ]
+  },
+  "governance": {
+    "sources": [],
+    "discrepancies": [],
+    "gaps": [],
+    "authority": [],
+    "sessions": [],
+    "staleLore": []
+  }
+}

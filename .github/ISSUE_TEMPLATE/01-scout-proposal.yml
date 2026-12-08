@@ -1,0 +1,24 @@
+name: Scout Proposal
+description: Propose a new feature/change (creates a scouts/<slug>/ entry)
+title: "[Scout] "
+labels: ["scout"]
+body:
+  - type: input
+    id: slug
+    attributes:
+      label: Scout slug
+      description: kebab-case, matches scouts/<slug>/
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What changes
+      description: ADDED / MODIFIED / REMOVED relative to tracks/

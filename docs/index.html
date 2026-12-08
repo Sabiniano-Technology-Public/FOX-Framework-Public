@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FOX Mission Control</title>
+<link rel="icon" href="./assets/favicon.svg" />
+<style>
+  :root {
+    --primary: #f97316;
+    --accent: #38bdf8;
+    --bg-dark: #0b0f19;
+    --bg-light: #f8fafc;
+    --fg-dark: #e5e7eb;
+    --fg-light: #0b0f19;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background: var(--bg-dark);
+    color: var(--fg-dark);
+    transition: background .2s, color .2s;
+  }
+  body.light { background: var(--bg-light); color: var(--fg-light); }
+  header {
+    display: flex; align-items: center; gap: .75rem;
+    padding: 1rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  header img { width: 32px; height: 32px; }
+  header h1 { font-size: 1.1rem; margin: 0; }
+  header .spacer { flex: 1; }
+  nav { display: flex; gap: .25rem; padding: 0 1.5rem; flex-wrap: wrap; }
+  nav button {
+    background: transparent; border: none; color: inherit; opacity: .6;
+    padding: .6rem .9rem; cursor: pointer; font-size: .9rem; border-bottom: 2px solid transparent;
+  }
+  nav button.active { opacity: 1; border-bottom-color: var(--primary); }
+  main { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
+  .card {
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem;
+  }
+  body.light .card { background: rgba(0,0,0,.03); border-color: rgba(0,0,0,.08); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+  .stat .num { font-size: 2rem; font-weight: 700; color: var(--primary); }
+  .stat .label { opacity: .7; font-size: .85rem; }
+  .pill {
+    display: inline-block; padding: .15rem .55rem; border-radius: 999px;
+    font-size: .75rem; background: rgba(56,189,248,.15); color: var(--accent); margin-left: 2px;
+  }
+  .btn {
+    background: var(--primary); color: #0b0f19; border: none; border-radius: 6px;
+    padding: .4rem .8rem; font-size: .8rem; cursor: pointer; margin-right: .4rem;
+  }
+  .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.2); color: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td, th { text-align: left; padding: .4rem .3rem; border-bottom: 1px solid rgba(255,255,255,.06); }
+  pre { white-space: pre-wrap; font-size: .85rem; opacity: .9; }
+  #toggle-mode { cursor: pointer; }
+  .kbd { border: 1px solid rgba(255,255,255,.3); border-radius: 4px; padding: 0 .3rem; font-size: .75rem; }
+  .socials a {
+    color: inherit; opacity: .7; text-decoration: none; font-size: .8rem;
+    margin-right: .6rem; border-bottom: 1px solid transparent;
+  }
+  .socials a:hover { opacity: 1; color: var(--primary); border-bottom-color: var(--primary); }
+</style>
+</head>
+<body>
+<header>
+  <img src="./assets/logo.svg" alt="logo" />
+  <h1 id="product-name">FOX Mission Control</h1>
+  <div class="spacer"></div>
+  <span id="socials" class="socials"></span>
+  <span class="kbd">⌘K</span>
+  <button class="btn ghost" id="toggle-mode">☀/☾</button>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+
+<script>
+const VIEWS = ['overview','board','governance','milestones','approvals','docs','finops','guide'];
+let state = { data: null, fox: null, view: 'overview' };
+
+async function loadJSON(path) {
+  try { const r = await fetch(path, {cache:'no-store'}); return r.ok ? await r.json() : null; }
+  catch { return null; }
+}
+
+function el(tag, attrs={}, children=[]) {
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    if (k === 'text') e.textContent = v;
+    else if (k === 'html') e.innerHTML = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of [].concat(children)) if (c) e.appendChild(c);
+  return e;
+}
+
+function renderNav() {
+  const nav = document.getElementById('tabs');
+  nav.innerHTML = '';
+  for (const v of VIEWS) {
+    const b = el('button', { text: '#' + v }, []);
+    if (v === state.view) b.classList.add('active');
+    b.onclick = () => { state.view = v; render(); };
+    nav.appendChild(b);
+  }
+}
+
+function statCard(label, num) {
+  return el('div', { class: 'card stat' }, [
+    el('div', { class: 'num', text: String(num) }),
+    el('div', { class: 'label', text: label }),
+  ]);
+}
+
+function renderOverview() {
+  const fox = state.fox || {};
+  const gov = fox.governance || {};
+  const openGaps = (gov.gaps || []).filter((g) => g.status === 'open');
+  const openDiscrepancies = (gov.discrepancies || []).filter((d) => d.status === 'open');
+  const awaitingEvidence = (fox.tasks || []).filter((t) => t.acceptance_evidence_required && t.status !== 'closed');
+  const awaitingTest = (fox.tasks || []).filter((t) => t.require_test_first && t.status !== 'closed');
+  const staleLore = gov.staleLore || [];
+
+  const wrap = el('div', {});
+  wrap.appendChild(el('div', { class: 'grid' }, [
+    statCard('AI-Readiness', (fox.score ?? '—') + '/100'),
+    statCard('Active scouts', (fox.scouts || []).length),
+    statCard('Ready tasks', (fox.ready || []).length),
+    statCard('Total tasks', (fox.tasks || []).length),
+  ]));
+  wrap.appendChild(el('div', { class: 'grid' }, [
+    statCard('Open gaps', openGaps.length),
+    statCard('Open discrepancies', openDiscrepancies.length),
+    statCard('Awaiting evidence', awaitingEvidence.length),
+    statCard('Awaiting test-first', awaitingTest.length),
+  ]));
+  wrap.appendChild(el('div', { class: 'grid' }, [
+    statCard('Evidence sources', (gov.sources || []).length),
+    statCard('Stale lore records', staleLore.length),
+    statCard('Authority entries', (gov.authority || []).length),
+    statCard('Session logs', (gov.sessions || []).length),
+  ]));
+  const checks = el('div', { class: 'card' }, [el('h3', { text: 'Readiness checklist' })]);
+  for (const c of fox.checks || []) {
+    checks.appendChild(el('div', { html: `${c.pass ? '✅' : '⬜'} ${c.name} <span class="pill">${c.weight}pt</span>` }));
+  }
+  wrap.appendChild(checks);
+  if (openGaps.length || openDiscrepancies.length || staleLore.length) {
+    const alert = el('div', { class: 'card' }, [el('h3', { text: 'Needs attention' })]);
+    for (const g of openGaps.slice(0, 5)) {
+      alert.appendChild(el('div', { html: `⚠️ <b>${g.id}</b> ${g.gap} <span class="pill">${g.severity}</span>` }));
+    }
+    for (const d of openDiscrepancies.slice(0, 5)) {
+      alert.appendChild(el('div', { html: `❓ <b>${d.id}</b> ${d.claim_a} <i>vs</i> ${d.claim_b}` }));
+    }
+    for (const l of staleLore.slice(0, 5)) {
+      const age = l.ageDays === null ? 'undated' : `${l.ageDays}d`;
+      alert.appendChild(el('div', { html: `🕰️ <b>${l.id}</b> "${l.title}" — stale (${age}, no review)` }));
+    }
+    wrap.appendChild(alert);
+  }
+  return wrap;
+}
+
+function renderBoard() {
+  const fox = state.fox || {};
+  const wrap = el('div', { class: 'card' }, [el('h3', { text: 'Kanban — Beads task graph' })]);
+  const table = el('table', {});
+  table.appendChild(el('tr', {}, [
+    el('th', {text:'ID'}), el('th', {text:'Title'}), el('th', {text:'Phase/Slice'}),
+    el('th', {text:'Owner'}), el('th', {text:'Status'}), el('th', {text:'Scope'}),
+    el('th', {text:'Evidence'}), el('th', {text:'Test-first'}), el('th', {text:'Actions'}),
+  ]));
+  for (const t of fox.tasks || []) {
+    const actions = el('td', {}, [
+      el('button', { class: 'btn ghost', text: 'Copy AI Prompt' }, []),
+      el('button', { class: 'btn ghost', text: 'View Spec' }, []),
+    ]);
+    const phaseSlice = [t.phase, t.slice].filter(Boolean).join(' / ') || '—';
+    const evidence = t.acceptance_evidence_required
+      ? (t.acceptance_evidence ? `✅ ${t.acceptance_evidence}` : '⏳ required')
+      : '—';
+    const testFirst = t.require_test_first
+      ? (t.test_evidence ? `✅ ${t.test_evidence}` : '⏳ required')
+      : '—';
+    const scopeText = (t.scope && t.scope.length) ? t.scope.join(', ') : '—';
+    table.appendChild(el('tr', {}, [
+      el('td',{text:t.id}), el('td',{text:t.title}), el('td',{text:phaseSlice}),
+      el('td',{text:t.owner || '—'}), el('td',{text:t.status}), el('td',{text:scopeText}),
+      el('td',{text:evidence}), el('td',{text:testFirst}), actions,
+    ]));
+  }
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function renderGovernance() {
+  const fox = state.fox || {};
+  const gov = fox.governance || {};
+  const wrap = el('div', {});
+
+  const sources = el('div', { class: 'card' }, [el('h3', { text: 'Evidence — sources' })]);
+  const sTable = el('table', {});
+  sTable.appendChild(el('tr', {}, [el('th',{text:'ID'}), el('th',{text:'Label'}), el('th',{text:'Kind'}), el('th',{text:'Location'})]));
+  for (const s of gov.sources || []) {
+    sTable.appendChild(el('tr', {}, [el('td',{text:s.id}), el('td',{text:s.label}), el('td',{text:s.kind}), el('td',{text:s.location || '—'})]));
+  }
+  sources.appendChild(sTable);
+  wrap.appendChild(sources);
+
+  const disc = el('div', { class: 'card' }, [el('h3', { text: 'Evidence — discrepancies' })]);
+  for (const d of gov.discrepancies || []) {
+    disc.appendChild(el('div', { html:
+      `<span class="pill">${d.status}</span> <b>${d.id}</b> — ${d.claim_a} <i>vs</i> ${d.claim_b}` +
+      (d.resolution ? ` → ${d.resolution}` : '')
+    }));
+  }
+  if (!(gov.discrepancies || []).length) disc.appendChild(el('p', { text: 'None recorded.' }));
+  wrap.appendChild(disc);
+
+  const gaps = el('div', { class: 'card' }, [el('h3', { text: 'Risk — gaps' })]);
+  for (const g of gov.gaps || []) {
+    gaps.appendChild(el('div', { html:
+      `<span class="pill">${g.status}</span> <b>${g.id}</b> [${g.severity}] ${g.gap}` +
+      (g.owner ? ` — owner: ${g.owner}` : '')
+    }));
+  }
+  if (!(gov.gaps || []).length) gaps.appendChild(el('p', { text: 'None recorded.' }));
+  wrap.appendChild(gaps);
+
+  const auth = el('div', { class: 'card' }, [el('h3', { text: 'Cross-repo authority' })]);
+  for (const a of gov.authority || []) {
+    auth.appendChild(el('div', { html: `<b>${a.subject}</b> → ${a.canonical_repo}${a.note ? ` (${a.note})` : ''}` }));
+  }
+  if (!(gov.authority || []).length) auth.appendChild(el('p', { text: 'None recorded — this repo has made no deference claims yet.' }));
+  wrap.appendChild(auth);
+
+  const sessions = el('div', { class: 'card' }, [el('h3', { text: 'Per-agent session logs' })]);
+  for (const s of (gov.sessions || []).slice(0, 10)) {
+    sessions.appendChild(el('div', { text: `${s.agent} — ${s.date}` }));
+  }
+  if (!(gov.sessions || []).length) sessions.appendChild(el('p', { text: 'None recorded yet — run ./bin/fox session-log.' }));
+  wrap.appendChild(sessions);
+
+  const lore = el('div', { class: 'card' }, [el('h3', { text: 'Lore (MADR) — staleness' })]);
+  for (const l of gov.staleLore || []) {
+    const age = l.ageDays === null ? 'undated' : `${l.ageDays}d since last review`;
+    lore.appendChild(el('div', { html: `🕰️ <b>${l.id}</b> "${l.title}" — ${age}` }));
+  }
+  if (!(gov.staleLore || []).length) lore.appendChild(el('p', { text: 'No stale decision records — everything has been reviewed recently, or there\'s nothing in lore/ yet.' }));
+  wrap.appendChild(lore);
+
+  return wrap;
+}
+
+function renderMilestones() {
+  const fox = state.fox || {};
+  return el('div', { class: 'card' }, [el('h3', {text:'Milestones'}), el('pre', { text: fox.milestones_md || 'No MILESTONES.md found.' })]);
+}
+
+function renderApprovals() {
+  return el('div', { class: 'card' }, [
+    el('h3', { text: 'Human-in-the-loop queue' }),
+    el('p', { text: 'Paused fleet workers (3-strike circuit breakers) and pending lore decisions appear here once ./bin/fox fleet pause is used.' }),
+  ]);
+}
+
+function renderDocs() {
+  const fox = state.fox || {};
+  return el('div', { class: 'card' }, [
+    el('h3', { text: 'Docs' }),
+    el('p', { text: 'Searchable viewer — browse THE_DEN.md, tracks/, REPO_MAP.md, burrows/, and lore/ directly in the repo for now; a client-side search index is a good first scout to pick up.' }),
+  ]);
+}
+
+function renderFinops() {
+  const fox = state.fox || {};
+  const f = fox.finops || { spent_usd: 0, rows: [] };
+  const wrap = el('div', { class: 'card' }, [
+    el('h3', { text: 'FinOps' }),
+    el('p', { text: `Spent so far this ledger: $${f.spent_usd}` }),
+  ]);
+  const table = el('table', {});
+  table.appendChild(el('tr', {}, [el('th',{text:'When'}), el('th',{text:'Model'}), el('th',{text:'Tokens'}), el('th',{text:'USD'})]));
+  for (const r of f.rows || []) {
+    table.appendChild(el('tr', {}, [el('td',{text:r.ts}), el('td',{text:r.model}), el('td',{text:r.tokens}), el('td',{text:r.usd})]));
+  }
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function renderGuide() {
+  const wrap = el('div', { class: 'card' }, [
+    el('h3', { text: 'Guide' }),
+    el('ol', {}, [
+      el('li', { text: '1. ./bin/fox doctor — verify your environment' }),
+      el('li', { text: '2. ./bin/fox scout new <slug> — propose a change' }),
+      el('li', { text: '3. ./bin/fox ready / claim <id> / close <id> — work the task graph' }),
+      el('li', { text: '4. ./bin/fox sync — regenerate this dashboard\'s data' }),
+      el('li', { text: '5. ./bin/fox source add / gap add / discrepancy add — log evidence, risk, conflicts (see #governance)' }),
+      el('li', { text: '6. ./bin/fox session-log --agent <name> "<summary>" — leave a dated note for the next session' }),
+      el('li', { text: '7. ./bin/fox bead-new --scope "src/**" --require-test-first --require-evidence <title> — gate a task before you even start it' }),
+      el('li', { text: '8. ./bin/fox scope check — verify staged files stay inside your claimed bead\'s scope before committing' }),
+      el('li', { text: '9. ./bin/fox lore stale — see which architectural decisions haven\'t been reviewed in a while; ./bin/fox lore review <id> to confirm one still holds' }),
+      el('li', { text: '10. ./bin/fox introspect — regenerate COMMANDS.md from this repo\'s real package.json/Makefile' }),
+      el('li', { text: '11. ./bin/fox test — run the zero-dependency test suite (add --coverage for a coverage report)' }),
+      el('li', { text: '12. ./bin/fox hooks — check the pre-commit/pre-push guards are installed; ./bin/fox hooks install to fix' }),
+      el('li', { text: '13. ./bin/fox bootstrap <repo> — add FOX to another repo (plan first, --apply on a branch, --undo to reverse). AI agents: see BOOTSTRAP.md' }),
+    ]),
+  ]);
+  return wrap;
+}
+
+const RENDERERS = {
+  overview: renderOverview, board: renderBoard, governance: renderGovernance, milestones: renderMilestones,
+  approvals: renderApprovals, docs: renderDocs, finops: renderFinops, guide: renderGuide,
+};
+
+function render() {
+  renderNav();
+  const view = document.getElementById('view');
+  view.innerHTML = '';
+  view.appendChild(RENDERERS[state.view]());
+  location.hash = state.view;
+}
+
+document.getElementById('toggle-mode').onclick = () => {
+  document.body.classList.toggle('light');
+  try { localStorage.setItem('fox-theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch {}
+};
+
+window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const choice = prompt('Jump to view: ' + VIEWS.join(', '));
+    if (choice && VIEWS.includes(choice)) { state.view = choice; render(); }
+  }
+});
+
+(async function init() {
+  try { if (localStorage.getItem('fox-theme') === 'light') document.body.classList.add('light'); } catch {}
+  state.data = await loadJSON('./data.json');
+  state.fox = await loadJSON('./fox-state.json');
+  if (state.data?.product_name) document.getElementById('product-name').textContent = state.data.product_name;
+  if (state.data?.socials) {
+    const labels = { github: 'GitHub', x: 'X', linkedin: 'LinkedIn' };
+    const holder = document.getElementById('socials');
+    for (const [key, url] of Object.entries(state.data.socials)) {
+      if (!url || typeof url !== 'string' || !/^https:\/\//.test(url)) continue;
+      const a = el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: labels[key] || key });
+      holder.appendChild(a);
+    }
+  }
+  if (state.data?.theme) {
+    const r = document.documentElement.style;
+    r.setProperty('--primary', state.data.theme.primary_color);
+    r.setProperty('--accent', state.data.theme.accent_color);
+  }
+  const hashView = location.hash.replace('#','');
+  if (VIEWS.includes(hashView)) state.view = hashView;
+  render();
+})();
+</script>
+</body>
+</html>

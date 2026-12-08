@@ -1,0 +1,8 @@
+{
+  "tiers": {
+    "frontier": { "per_1k_input_usd": 0.015, "per_1k_output_usd": 0.075 },
+    "balanced": { "per_1k_input_usd": 0.003, "per_1k_output_usd": 0.015 },
+    "local_free": { "per_1k_input_usd": 0.0, "per_1k_output_usd": 0.0 }
+  },
+  "note": "Illustrative placeholder rates — edit to match your actual model providers."
+}

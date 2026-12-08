@@ -1,0 +1,18 @@
+{
+  "product_name": "FOX Mission Control",
+  "short_prefix": "FOX",
+  "tagline": "Zero-Install Spec-Driven AI Orchestration",
+  "theme": {
+    "preset": "ember",
+    "primary_color": "#f97316",
+    "accent_color": "#38bdf8",
+    "bg_dark": "#0b0f19",
+    "bg_light": "#f8fafc"
+  },
+  "socials": {
+    "github": "https://github.com/xgrayfoxss21",
+    "x": "https://x.com/ShiySabiniano",
+    "linkedin": "https://www.linkedin.com/in/shiy-sabiniano"
+  },
+  "generated": "2026-12-06T07:52:50.838Z"
+}

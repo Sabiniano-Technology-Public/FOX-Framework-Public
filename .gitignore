@@ -1,0 +1,22 @@
+# Ephemeral runtime state — never committed
+.worktrees/
+.locks/*.json
+!.locks/.gitkeep
+.fleet/workers/
+.fleet/logs/
+fleet/workers/*
+!fleet/workers/.gitkeep
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+
+# Node (no node_modules should ever exist, but ignore defensively)
+node_modules/
+npm-debug.log*

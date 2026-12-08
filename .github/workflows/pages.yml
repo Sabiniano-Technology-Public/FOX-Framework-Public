@@ -1,0 +1,43 @@
+name: Deploy Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check-enabled:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          ENABLED=$(grep -A2 '^pages:' fox.config.yaml | grep 'enabled:' | grep -c 'true' || true)
+          echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: check-enabled
+    if: needs.check-enabled.outputs.enabled == '1'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  skip:
+    needs: check-enabled
+    if: needs.check-enabled.outputs.enabled != '1'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "pages.enabled is false in fox.config.yaml — skipping deploy."
