@@ -1,14 +1,21 @@
 name: fox-apply
 
 # One-off helper: applies the de-slop patch payload committed beside it, then
-# removes itself and the payload. Dispatched by hand, never on push.
-on: workflow_dispatch
+# removes itself and the payload. Push-triggered because workflow_dispatch only
+# works for workflows already present on the default branch.
+on:
+  push:
+    branches: [refactor/de-slop]
+    paths:
+      - '.foxchunks/**'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   apply:
+    if: hashFiles('.foxchunks/p3') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
