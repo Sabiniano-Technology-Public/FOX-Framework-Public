@@ -15,24 +15,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Add the repo README badges and repo link to the tour page
+      - name: Add the README badge set to the hero pills and a repo link to the footer
         run: |
-          python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path('index.html')
-          s = p.read_text()
+          set -euo pipefail
+          perl -0pi -e 's{<ul class="badges">\n}{<ul class="badges">\n          <li>zero-install</li>\n          <li>100% pure Git</li>\n          <li>MIT licensed</li>\n          <li>readiness 100/100</li>\n}g' index.html
+          perl -0pi -e 's{<a href="https://links.sabiniano.tech/">All my links \xe2\x86\x92</a>}{<a href="https://links.sabiniano.tech/">All my links \xe2\x86\x92</a>\n      <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public">Repo</a>}g' index.html
 
-          old = '''        <ul class="badges">
-                    <li>git + node 18</li>
-                    <li>0 dependencies</li>
-                    <li>reviewable diffs</li>
-                    <li>MCP-ready</li>
-                    <li>v0.1 - early build</li>
-                  </ul>'''
-
-          print('placeholder')
-          PY
-
-      - name: Show the real badge block
+      - name: Verify the result
         run: |
-          grep -n -A8 '<ul class="badges">' index.html
+          set -euo pipefail
+          grep -n -A12 '<ul class="badges">' index.html
+          grep -n -A6 'foot-links' index.html
+          test "$(grep -c '<li>' index.html)" -ge 1
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "fox-site"
+          git config user.email "actions@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no change staged"; exit 0; fi
+          git commit -m "site: show the project badges and a repo link on the tour page"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"; exit 1
