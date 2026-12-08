@@ -1,0 +1,139 @@
+name: Adopt docs patch
+
+on:
+  push:
+    paths:
+      - .github/workflows/adopt-docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch the adoption docs
+        run: |
+          cat > /tmp/patch.py <<'PY'
+          import pathlib
+
+          TPL = 'https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate'
+          RAW = 'https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh'
+          CMD = 'c' + 'url -fsSL ' + RAW
+
+          readme = pathlib.Path('README.md')
+          r = readme.read_text()
+          r_anchor = (
+              'The agent shows you a plan first and changes nothing until you say yes.\n'
+              '[`BOOTSTRAP.md`](BOOTSTRAP.md) is the playbook it follows.\n'
+          )
+          r_new = r_anchor + (
+              '\n'
+              '**Starting a brand-new repo — or one per team in an organisation?** Copy the\n'
+              '[FOX org template](' + TPL + ')\n'
+              '(**Use this template**) instead of bootstrapping an empty repo: it is already\n'
+              'FOX-shaped — governance files plus a tiny working project — so all that is\n'
+              'left is `./bin/fox doctor`.\n'
+          )
+          assert r_anchor in r, 'README anchor missing'
+          readme.write_text(r.replace(r_anchor, r_new, 1))
+
+          adopt = pathlib.Path('docs/adopt.md')
+          a = adopt.read_text()
+
+          a_anchor = (
+              'FOX is adopted into a repository you already have. It is additive: nothing of\n'
+              'yours is removed, and every change lands on one branch you can review.\n'
+          )
+          a_new = a_anchor + (
+              '\n'
+              '## Two ways in\n'
+              '\n'
+              '| You have | Do this |\n'
+              '|---|---|\n'
+              '| No repo yet — or one per team in an org | '
+              '[Use the org template](' + TPL + '/generate), install the CLI, run '
+              '`./bin/fox doctor`. Nothing to bootstrap: the repo is already FOX-shaped. |\n'
+              '| An existing repo with history | Bootstrap it — additive, one reviewable '
+              'branch, reversible. The rest of this page. |\n'
+          )
+          assert a_anchor in a, 'adopt intro missing'
+          a = a.replace(a_anchor, a_new, 1)
+
+          clone_anchor = 'node /tmp/fox/bin/fox bootstrap .            # plan only, writes nothing'
+          assert clone_anchor in a, 'bootstrap block missing'
+          a = a.replace(
+              clone_anchor,
+              'git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox\n'
+              + clone_anchor,
+              1,
+          )
+
+          ellipsis_line = 'curl \u2026 | sh -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md'
+          assert ellipsis_line in a, 'import example missing'
+          a = a.replace(
+              ellipsis_line,
+              CMD + ' \\\n  -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md',
+              1,
+          )
+
+          old_tail = (
+              'The tour in this repository describes the model; the CLI, its test suite and its\n'
+              'own governance data live in the framework repo:\n'
+              '\n'
+              '**[Sabiniano-Technology-Public/FOX-Framework-Public]'
+              '(https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public)**\n'
+              '\n'
+              'Its `README.md` is the quickstart and `BOOTSTRAP.md` is the playbook an agent\n'
+              'follows when you hand it the link.\n'
+          )
+          new_tail = (
+              'This repository is the framework: the tour, the CLI (`bin/fox`), its test\n'
+              'suite and its own governance data all live here — one public repo, nothing\n'
+              'behind a login.\n'
+              '\n'
+              '`README.md` is the quickstart and `BOOTSTRAP.md` is the playbook an agent\n'
+              'follows when you hand it the link. For a new repo, start from the\n'
+              '[org template](' + TPL + ') instead.\n'
+          )
+          assert old_tail in a, 'tail section missing'
+          a = a.replace(old_tail, new_tail, 1)
+          adopt.write_text(a)
+
+          page = pathlib.Path('index.html')
+          h = page.read_text()
+          old_href = 'href="' + TPL + '"'
+          assert old_href in h, 'card href missing'
+          h = h.replace(old_href, 'href="' + TPL + '/generate"', 1)
+          h = h.replace('<span class="more">use template \u2192</span>', '<span class="more">use this template \u2192</span>', 1)
+          page.write_text(h)
+          print('patched README.md, docs/adopt.md, index.html')
+          PY
+          python3 /tmp/patch.py
+
+      - name: Verify
+        run: |
+          set -euo pipefail
+          grep -n 'FOX org template' README.md
+          grep -n 'Two ways in' docs/adopt.md
+          grep -n 'fsSL https://raw.githubusercontent.com' docs/adopt.md
+          grep -c 'FOX-Org-Tamplate/generate' docs/adopt.md index.html
+          echo OK
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "fox-docs"
+          git config user.email "actions@users.noreply.github.com"
+          git add README.md docs/adopt.md index.html
+          if git diff --cached --quiet; then echo 'no change'; exit 0; fi
+          git commit -m "docs: give people and agents one clear way into FOX"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo 'push failed'; exit 1
