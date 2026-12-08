@@ -61,6 +61,19 @@ jobs:
           python3 - <<'FOX_PATCH'
           import hashlib, pathlib
 
+          def align(text, target):
+              lines = text.split("\n")
+              first = next(l for l in lines if l.strip())
+              shift = len(first) - len(first.lstrip())
+              out = []
+              for l in lines:
+                  if not l.strip():
+                      out.append("")
+                      continue
+                  n = len(l) - len(l.lstrip())
+                  out.append(" " * (n - shift + target) + l.lstrip())
+              return "\n".join(out)
+
           def rows(path, needle):
               p = pathlib.Path(path)
               lines = p.read_text().split("\n")
@@ -78,13 +91,14 @@ jobs:
               lines[i:i] = text.rstrip("\n").split("\n")
               p.write_text("\n".join(lines))
 
-          blk = pathlib.Path("/tmp/registers.html").read_text()
+          blk = align(pathlib.Path("/tmp/registers.html").read_text(), 6)
 
           CARD = '''        <a class="card doc-card reveal" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/vocabulary.md">
                     <h3>Naming</h3>
                     <p>Three registers — field, forge, tradecraft — the four tests a name must pass, and the coined words to avoid.</p>
                     <span class="more">open →</span>
                   </a>'''
+          CARD = align(CARD, 8)
 
           CSS = '''.gloss-note a { color: var(--text); }
           .reg-head { margin-top: 54px; }
