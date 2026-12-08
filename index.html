@@ -14,7 +14,11 @@
 <meta property="og:description" content="Zero-install, spec-driven project and AI-agent orchestration. Plain files in Git: specs, a dependency-aware task graph, decisions, evidence, guardrails.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sabiniano-technology-public.github.io/FOX-Framework-Public/">
-<meta property="og:image" content="https://sabiniano-technology-public.github.io/FOX-Framework-Public/assets/logo.png">
+<meta property="og:image" content="https://sabiniano-technology-public.github.io/FOX-Framework-Public/assets/social-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="FOX — Focus Orchestration &amp; eXecution. Plain files in Git: specs, beads, lore, evidence, guardrails.">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
@@ -32,6 +36,7 @@
       <a href="#loop">The loop</a>
       <a href="#anatomy">Anatomy</a>
       <a href="#guardrails">Guardrails</a>
+      <a href="#glossary">Glossary</a>
       <a href="#quickstart">Quickstart</a>
       <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/concepts.md">Docs</a>
       <a class="nav-cta" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public">Framework →</a>
@@ -462,6 +467,69 @@ script to validate and derive documents from them.
         <li>Windsurf<span>.windsurfrules</span></li>
         <li>Junie<span>guidelines.md</span></li>
       </ul>
+    </div>
+  </section>
+
+  <!-- ── glossary ────────────────────────────────────────────────────── -->
+  <section id="glossary">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="kicker">Vocabulary</p>
+        <h2>Every fox word is a file you can open.</h2>
+        <p>The animal names are not decoration: each one has a path, a format and a
+        job. Learn nine words and you can read any FOX repo — including one an agent
+        left mid-task.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card reveal">
+          <span class="index">THE_DEN.md</span>
+          <h3>The den</h3>
+          <p>The rules that rarely change: how work is proposed, claimed, proven and closed. Every agent reads it before it touches anything.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">tracks/&lt;name&gt;.md</span>
+          <h3>Track</h3>
+          <p>What the system does <em>today</em>, one file per capability area. A living spec you can diff — not a wish list.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">scouts/&lt;slug&gt;/</span>
+          <h3>Scout</h3>
+          <p>One proposed change: proposal, design and tasks in a folder you can review in full before a single line of code moves.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">.beads/issues.jsonl</span>
+          <h3>Bead</h3>
+          <p>One task in a dependency-aware graph. Claiming a bead is how two agents avoid quietly doing the same work twice.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">lore/0001-&lt;slug&gt;.md</span>
+          <h3>Lore</h3>
+          <p>A numbered decision record. New lore supersedes old lore, so the reason something changed is readable months later.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">sprints/sprint-NN.md</span>
+          <h3>Sprint</h3>
+          <p>A timebox with scope and token and USD budgets, so an overrun is a number you agreed on rather than a surprise.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">evidence/sources.jsonl</span>
+          <h3>Source</h3>
+          <p>A numbered, tiered provenance record for any claim that could be wrong. &quot;It works&quot; stops being a valid close reason.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">risk/gaps.jsonl</span>
+          <h3>Gap</h3>
+          <p>A known exposure with an owner: an unproven assumption, a missing capability, an open risk nobody has closed.</p>
+        </div>
+        <div class="card reveal">
+          <span class="index">sessions/&lt;agent&gt;/&lt;date&gt;.md</span>
+          <h3>Session</h3>
+          <p>A redacted narrative of what an agent did and why — the handoff that survives the context window closing.</p>
+        </div>
+      </div>
+      <p class="gloss-note reveal">Also on disk: <code>TRAILS.md</code> (the generated
+      status strip), <code>authority/register.jsonl</code> (which repo is canonical for
+      a subject) and <code>checkpoints/</code> (the states you can roll back to).</p>
     </div>
   </section>
 
