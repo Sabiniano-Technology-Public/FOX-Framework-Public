@@ -1,0 +1,38 @@
+name: fox-oneshot
+
+# Temporary: applies the glossary + social-card change set on a branch and opens
+# a PR. Removed once the change lands, because the workflow token cannot push to
+# the protected main branch directly.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  theme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet pillow
+      - run: python3 assets/social-card.py
+      - run: python3 .github/tmp/patch.py
+      - name: commit on a branch and open a PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "fox-bot"
+          git config user.email "fox-bot@users.noreply.github.com"
+          git checkout -b fox/theme
+          git add -A
+          git commit -m "site: fox glossary section and 1280x640 social card"
+          git push origin HEAD:fox/theme
+          gh pr create --base main --head fox/theme \
+            --title "site: fox glossary + social card" \
+            --body "Vocabulary section mapping every fox word to the file that carries it, plus a rendered 1280x640 social card wired into og:image. The workflow and patch script in this PR are scaffolding and are deleted after merge."
+      - run: ls -l assets/social-card.png
