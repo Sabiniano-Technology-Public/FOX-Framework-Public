@@ -1,21 +1,18 @@
 name: fox-apply
 
 # One-off helper: applies the de-slop patch payload committed beside it, then
-# removes itself and the payload. Push-triggered because workflow_dispatch only
-# works for workflows already present on the default branch.
+# removes itself and the payload in the same push that deletes the chunks.
 on:
   push:
     branches: [refactor/de-slop]
     paths:
       - '.foxchunks/**'
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   apply:
-    if: hashFiles('.foxchunks/p3') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +22,7 @@ jobs:
       - name: Verify and apply the patch
         run: |
           set -euo pipefail
+          test -f .foxchunks/p3 || exit 25
           cat .foxchunks/p1 .foxchunks/p2 .foxchunks/p3 | tr -d '\n' | base64 -d > /tmp/patch.xz
           test "$(sha256sum /tmp/patch.xz | cut -d' ' -f1)" = "92539f9bcee37678a3862268f716f19c342d916bc5a061fdf26c3ca622e6db73"
           xz -dc /tmp/patch.xz > /tmp/patch.diff
@@ -38,6 +36,6 @@ jobs:
       - name: Remove the transfer files
         run: |
           set -euo pipefail
-          git rm -q .github/workflows/fox-apply.yml .foxchunks/p1 .foxchunks/p2 .foxchunks/p3
+          git rm -q .github/workflows/fox-apply.yml .foxchunks/p1 .foxchunks/p2 .foxchunks/p3 .foxchunks/go
           git commit -q -m "chore: remove the one-off patch workflow"
           git push origin HEAD:refactor/de-slop
