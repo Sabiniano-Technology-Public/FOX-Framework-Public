@@ -52,8 +52,7 @@ delete the branch and forget about it.
 Your existing tracker does not need to be abandoned by hand.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh \
-  -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md
+curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh | sh -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md
 ```
 
 | Flag | Reads | Produces |
