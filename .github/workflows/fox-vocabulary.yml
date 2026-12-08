@@ -122,16 +122,17 @@ jobs:
           after("docs/concepts.md", "| **Trails** |", CONCEPTS)
 
           expect = {
-              "index.html": "aeb2cad5e53a7b5f174508c8b0078049711b4e82124488dc4b937a8881734755",
+              "index.html": "14bd7497acda572c9a9f9353402b8bb2273233ddba81f6048c18fc8cd389674a",
               "assets/site.css": "b06e66aa664f32bc60371d04f4894406d62f5cd66e7b4827a5ea0493c683dea7",
               "README.md": "3b4c4f7f79adc38c76630125c0bbeb6048ffa554ca040177c5f61a1cff046f0f",
               "docs/concepts.md": "00cbc92aaf5130d4591aee0a576c0356a8deed0f3a8f0b13f47bebafba354c25",
+              "docs/vocabulary.md": "990d760c7317140d269f9631a778dcbaf98de69a51749a2210797981ecb0e057",
           }
           for f, want in expect.items():
               got = hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()
               print(f, got, "OK" if got == want else "MISMATCH")
               assert got == want, (f, got, want)
-          print("vocabulary.md", hashlib.sha256(pathlib.Path("docs/vocabulary.md").read_bytes()).hexdigest())
+          print("all five files byte-identical to the reviewed result")
           FOX_PATCH
       - name: commit and push
         run: |
