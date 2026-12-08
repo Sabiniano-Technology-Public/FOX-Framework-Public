@@ -1,0 +1,38 @@
+name: Site badges
+
+on:
+  push:
+    paths:
+      - .github/workflows/site-badges.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  badges:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add the repo README badges and repo link to the tour page
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text()
+
+          old = '''        <ul class="badges">
+                    <li>git + node 18</li>
+                    <li>0 dependencies</li>
+                    <li>reviewable diffs</li>
+                    <li>MCP-ready</li>
+                    <li>v0.1 - early build</li>
+                  </ul>'''
+
+          print('placeholder')
+          PY
+
+      - name: Show the real badge block
+        run: |
+          grep -n -A8 '<ul class="badges">' index.html
