@@ -5,7 +5,7 @@ Git repository plus local CLI/MCP scripts. The main attack surfaces are:
 
 1. **Leaked secrets in tracked files** (API keys, tokens, PATs) — guarded by
    `scripts/hooks/pre-push-guard.sh` and the `fox-ci.yml` secret scan.
-2. **GitHub Pages exposing private burrow data** — guarded by
+2. **GitHub Pages exposing files marked private** — guarded by
    `pages.redact_burrow_paths` in `fox.config.yaml` and the pre-push guard.
 3. **Supply-chain risk from imported community skills** — `./bin/fox skill
    install` fetches a single `SKILL.md` over HTTPS via built-in `fetch`; review

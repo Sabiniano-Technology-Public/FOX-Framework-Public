@@ -196,8 +196,6 @@ pre.code .p { color: var(--primary); }
 .gloss-note { color: var(--muted); font-size: 15px; margin: 22px 0 0; max-width: 62em; }
 .gloss-note code { font-family: var(--mono); font-size: 13px; color: var(--accent); }
 .gloss-note a { color: var(--text); }
-.reg-head { margin-top: 54px; }
-.card .words { font-family: var(--mono); font-size: 12.5px; line-height: 1.9; color: var(--accent); margin: 0 0 10px; }
 .doc-card p { font-size: 15px; }
 .doc-card .more { font-family: var(--mono); font-size: 12px; color: var(--muted); display: inline-block; margin-top: 12px; }
 

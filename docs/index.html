@@ -127,7 +127,7 @@ function renderOverview() {
 
   const wrap = el('div', {});
   wrap.appendChild(el('div', { class: 'grid' }, [
-    statCard('AI-Readiness', (fox.score ?? '—') + '/100'),
+    statCard('Tasks closed', (fox.tasks || []).filter((t) => t.status === 'closed').length),
     statCard('Active scouts', (fox.scouts || []).length),
     statCard('Ready tasks', (fox.ready || []).length),
     statCard('Total tasks', (fox.tasks || []).length),
@@ -307,7 +307,7 @@ function renderGuide() {
       el('li', { text: '8. ./bin/fox scope check — verify staged files stay inside your claimed bead\'s scope before committing' }),
       el('li', { text: '9. ./bin/fox lore stale — see which architectural decisions haven\'t been reviewed in a while; ./bin/fox lore review <id> to confirm one still holds' }),
       el('li', { text: '10. ./bin/fox introspect — regenerate COMMANDS.md from this repo\'s real package.json/Makefile' }),
-      el('li', { text: '11. ./bin/fox test — run the zero-dependency test suite (add --coverage for a coverage report)' }),
+      el('li', { text: '11. ./bin/fox test — run the test suite (add --coverage for a coverage report)' }),
       el('li', { text: '12. ./bin/fox hooks — check the pre-commit/pre-push guards are installed; ./bin/fox hooks install to fix' }),
       el('li', { text: '13. ./bin/fox bootstrap <repo> — add FOX to another repo (plan first, --apply on a branch, --undo to reverse). AI agents: see BOOTSTRAP.md' }),
     ]),

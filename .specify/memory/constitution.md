@@ -1,7 +1,7 @@
 # THE DEN — Global Laws & Guardrails
 
-_This file is the single supreme-law file for every repo FOX governs. Every AI
-coding agent reads this before planning or writing code. Edits require
+_This file holds the rules every repository FOX governs follows. Every AI coding
+agent reads it before planning or writing code. Edits require
 `FOX_ALLOW_DEN_EDIT=1` (see `scripts/hooks/guard-den-rules.sh`)._
 
 ## 1. Licensing
@@ -107,5 +107,5 @@ An agent working in a FOX-governed repo actively avoids these, not just
 - **Reviving stale decisions without saying so.** If an architectural
   decision in `lore/` is being revisited, record a new numbered entry that
   references the old one (`./bin/fox lore review <id>` first, to confirm
-  it's actually stale per `./bin/fox lore stale`) rather than quietly
-  contradicting it in code.
+  it's actually stale per `./bin/fox lore stale`) rather than contradicting it
+  in code without a record.

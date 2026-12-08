@@ -34,12 +34,8 @@ export function scoreReadiness() {
   const earned = checks.reduce((s, c) => s + (c.pass ? c.weight : 0), 0);
   const score = Math.round((earned / total) * 100);
 
-  writeJSON(p('docs/badge.json'), {
-    schemaVersion: 1,
-    label: 'FOX readiness',
-    message: `${score}/100`,
-    color: score >= 80 ? 'brightgreen' : score >= 50 ? 'yellow' : 'red',
-  });
-
+  // The score is a local diagnostic (shown by `fox score` and the dashboard),
+  // not a public badge: no consumer should be able to read it as a guarantee
+  // about a repository's test suite or security.
   return { score, checks };
 }

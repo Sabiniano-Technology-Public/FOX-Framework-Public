@@ -1,27 +1,58 @@
-# Adopting FOX
+# Installing and upgrading
 
-FOX is adopted into a repository you already have. It is additive: nothing of
-yours is removed, and every change lands on one branch you can review.
-
-## Two ways in
+There are three ways to start, depending on what you have.
 
 | You have | Do this |
 |---|---|
-| No repo yet — or one per team in an org | [Use the org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate/generate), install the CLI, run `./bin/fox doctor`. Nothing to bootstrap: the repo is already FOX-shaped. |
-| An existing repo with history | Bootstrap it — additive, one reviewable branch, reversible. The rest of this page. |
+| An empty directory or a brand-new repository | `./bin/fox init` — three files and the Git hooks |
+| A repository with history | `./bin/fox bootstrap .` — additive, one reviewable branch, reversible |
+| A new project per team | The [org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate), which already has FOX installed |
 
 ## Requirements
 
 - `git`
 - Node.js 18 or newer (`node --version`)
 
-Nothing is installed globally, no packages are fetched, and no service is
-configured.
+Nothing is installed globally, no packages are fetched at runtime, and no
+service is configured.
 
-## What bootstrap does
+## New repository: fox init
 
 ```sh
 git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox
+cp -r /tmp/fox/bin /tmp/fox/scripts /tmp/fox/router /tmp/fox/mcp .
+./bin/fox init
+```
+
+`init` creates four things and nothing else:
+
+| Path | What it is |
+|---|---|
+| `AGENTS.md` | the agent manual |
+| `.beads/issues.jsonl` | the task list, empty |
+| `HANDOFF.md` | the file `fox handoff` regenerates |
+| `.git/hooks/pre-commit`, `pre-push` | secret and scope checks |
+
+The remaining state folders are modules. A repository that needs decision
+records or a risk register installs them explicitly:
+
+```sh
+./bin/fox init --full                 # all six modules
+./bin/fox init --modules lore,risk    # two of them
+./bin/fox enable evidence             # one, later, on an existing repository
+./bin/fox enable --list               # what the modules are
+```
+
+`init` skips files that already exist and names them in its output. Use
+`--mirrors` to also write the per-tool copies of `AGENTS.md`, and `--dry-run` to
+see the list without writing.
+
+There is no `fox.config.yaml` after `init`; the CLI uses its defaults until
+`./bin/fox customize` writes one.
+
+## Existing repository: fox bootstrap
+
+```sh
 node /tmp/fox/bin/fox bootstrap .            # plan only, writes nothing
 node /tmp/fox/bin/fox bootstrap . --apply    # apply on branch fox/bootstrap
 ```
@@ -30,44 +61,64 @@ The plan lists every path with one of six verbs:
 
 | Verb | Meaning |
 |---|---|
-| **Add** | A new FOX file, safe to create |
-| **Append a marked block** | You already have the file (README, AGENTS.md, .gitignore); FOX's text is added between `FOX:…:START/END` markers, your content is kept |
-| **Merge** | Structured config (for example `.claude/settings.json`); your entries are preserved |
-| **Link** | An existing OpenSpec `openspec/changes/` becomes FOX's `scouts/`, so you do not get two folders describing the same thing |
+| **Add** | A new FOX file |
+| **Append a marked block** | You already have the file (README, AGENTS.md, .gitignore); FOX's text is added between `FOX:…:START/END` markers and your content is kept |
+| **Merge** | Structured config such as `.claude/settings.json`; your entries are preserved |
+| **Link** | An existing `openspec/changes/` is reused as `scouts/`, so you do not get two folders for the same thing |
 | **Keep yours** | The file exists and FOX will not touch it |
 | **Skip — needs your attention** | FOX will not decide this for you; the plan says why |
 
-Then it commits once, installs the git hooks, and runs `doctor` and `test`
-inside your repo. If your own pre-commit hook rejects the commit, the result says
-so and the changes stay staged on the branch — FOX does not bypass your hooks.
+Apply commits once, installs the hooks, and runs `doctor` and `test` inside your
+repository. If your own pre-commit hook rejects the commit, the result says so
+and the changes stay staged on the branch; FOX does not bypass your hooks.
 
-## Why a branch
+## The installer
 
-FOX never works on your default branch. `fox/bootstrap` is one commit, so
-adoption is a pull request like anything else: review the diff, merge it, or
-delete the branch and forget about it.
-
-## Importing work you already have
-
-Your existing tracker does not need to be abandoned by hand.
+`install.sh` and `install.ps1` wrap `bootstrap`. Before writing anything they
+print the source URL, the ref, the resolved commit, the sha256 of `bin/fox` and
+the full path list:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh | sh -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md
+curl -fsSL -o install.sh https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh
+sh install.sh
+```
+
+```powershell
+irm https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.ps1 -OutFile install.ps1
+.\install.ps1
+```
+
+To verify the fetch:
+
+```sh
+FOX_REF=v0.3.0 sh install.sh                  # pin a tag, branch or commit
+FOX_BIN_SHA256=<sha256> sh install.sh         # abort unless bin/fox matches
+```
+
+`FOX_BIN_SHA256` is compared against the fetched `bin/fox`; a mismatch aborts
+before anything runs. The installer script itself is fetched over HTTPS and
+nothing verifies its contents, so download it and read it rather than piping
+`curl` into a shell.
+
+## Importing existing work
+
+```sh
+sh install.sh --yes --import-tasks TODO.md --import-gaps GAPS.md
 ```
 
 | Flag | Reads | Produces |
 |---|---|---|
-| `--import-tasks <file.md>` | `- [ ]` / `- [x]` checklists and tracker tables with id-like cells | Beads with status, owners and ids kept |
+| `--import-tasks <file.md>` | `- [ ]` / `- [x]` checklists and tracker tables with id-like cells | Tasks with status, owners and ids kept |
 | `--import-gaps <file.md>` | A table of Gap / Consequence / Closure | Entries in `risk/gaps.jsonl` |
 
-The original files are read, never modified. Already on OpenSpec? Your
+The source files are read, never modified. With an existing OpenSpec layout,
 `openspec/changes/` is linked as `scouts/` rather than duplicated.
 
 ## Upgrading
 
-Re-run bootstrap later. FOX-owned files are refreshed **only where you have not
-edited them**; anything you changed is listed under Skip and left alone. That is
-the whole upgrade model: your edits win, and the report says what was skipped.
+Re-run bootstrap from a newer checkout. FOX-owned files are refreshed only where
+you have not edited them; anything you changed is listed under Skip and left
+alone. Nothing is deleted.
 
 ## Undo
 
@@ -77,58 +128,51 @@ node /tmp/fox/bin/fox bootstrap . --undo
 
 Removes what FOX added, strips the marked blocks (restoring your files
 byte-for-byte), uninstalls the hooks and restores any hook it chained. Imported
-data and FOX files you edited are kept and listed — undo is not allowed to delete
-work that is yours.
+data and FOX files you edited are kept and listed.
 
-## Multi-agent setup
+## Multiple agents
 
 ```sh
 ./bin/fox mcp setup
 ```
 
-Writes ready-to-copy MCP configs into `mcp/configs/` for Claude Code, Cursor,
-Gemini CLI, OpenCode/Roo, Codex and Continue.dev — all pointing at the same
-zero-dependency stdio server, so every agent uses the same tools against the same
-state instead of shelling out with different guesses.
+Writes MCP configs into `mcp/configs/` for Claude Code, Cursor, Gemini CLI,
+OpenCode/Roo, Codex and Continue.dev, all pointing at the same stdio server, so
+every agent calls the same operations against the same state.
 
-`AGENTS.md` is mirrored to `CLAUDE.md`, `GEMINI.md`, `QWEN.md`,
-`.windsurfrules`, `.github/copilot-instructions.md` and `.junie/guidelines.md`
-by `./bin/fox sync`, so the rules cannot drift per tool.
+`AGENTS.md` is the source for the per-tool files; `./bin/fox sync` writes
+`CLAUDE.md`, `GEMINI.md`, `QWEN.md`, `.windsurfrules`,
+`.github/copilot-instructions.md` and `.junie/guidelines.md` from it.
 
 ## Optional status dashboard
 
 `./bin/fox pages on` publishes a read-only GitHub Pages view of the repository's
-state. It is off by default; nothing in the loop depends on it.
+registers. It is off by default and nothing in the workflow depends on it.
 
-## A sensible first week
+## A first week
 
 | Day | What to do |
 |---|---|
-| 1 | Adopt on a branch, read `THE_DEN.md`, edit `fox.config.yaml` (licensing, budgets, agents) |
+| 1 | Adopt on a branch, read `THE_DEN.md`, set licensing and budgets in `fox.config.yaml` |
 | 2 | Write one `tracks/` file for the capability you understand best |
-| 3 | Import your existing checklist into beads; close anything already done with evidence |
-| 4 | Propose one small change as a scout; take it through claim → close |
-| 5 | Run `./bin/fox sync`, read `TRAILS.md`, and adjust the rules that annoyed you |
+| 3 | Import an existing checklist; close finished items with evidence |
+| 4 | Take one small change through `scout new` → `claim` → `close` |
+| 5 | Run `./bin/fox sync`, read `TRAILS.md`, and adjust the rules that did not fit |
 
-By the end of the week the repo answers "what is planned, what is blocked, what
-is proven, and who decided what" without anyone being asked.
+After that, `./bin/fox ready` and `TRAILS.md` answer what is planned, what is
+blocked and what is proven, without anyone being asked.
 
-## What FOX will not do
+## Limits
 
-- **It will not review your code.** It makes the state reviewable.
-- **It will not lock across machines.** Claims are local and advisory; Git's
-  merge conflict on the task graph is the real coordination.
-- **It will not host anything.** Files in Git, a single Node script, and your
-  own CI is the whole footprint.
-- **It will not decide your architecture.** It makes the decision, and its
-  rejected alternatives, a numbered record instead of a memory.
+- It does not review code. It makes the state reviewable.
+- It does not lock across machines. Claims are local; a merge conflict on the
+  task list is the coordination.
+- It does not host anything. Files in Git, one Node script, and your own CI.
+- It does not choose your architecture. It records a decision and its rejected
+  alternatives as a numbered file.
 
 ## Getting the framework
 
-This repository is the framework: the tour, the CLI (`bin/fox`), its test
-suite and its own governance data all live here — one public repo, nothing
-behind a login.
-
-`README.md` is the quickstart and `BOOTSTRAP.md` is the playbook an agent
-follows when you hand it the link. For a new repo, start from the
-[org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate) instead.
+This repository contains the tour (`index.html`), the CLI (`bin/fox`), its test
+suite and its own governance data. `README.md` is the quickstart; `BOOTSTRAP.md`
+is the playbook an agent follows when you hand it the link.

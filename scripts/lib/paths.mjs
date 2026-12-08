@@ -4,17 +4,32 @@ import fs from 'node:fs';
 
 // scripts/lib/paths.mjs lives at <root>/scripts/lib/, so root is two dirs up.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const INSTALL_ROOT = path.resolve(__dirname, '..', '..');
 
 export function findRoot(start = process.cwd()) {
-  let dir = start;
+  const resolved = path.resolve(start);
+  const insideInstall = resolved === INSTALL_ROOT || resolved.startsWith(INSTALL_ROOT + path.sep);
+
+  // A repository that uses a vendored copy of the CLI is exactly where the CLI
+  // lives: search from the working directory but never above the install root,
+  // so a repo with no fox.config.yaml (`fox init` creates none by design) can
+  // never resolve to a parent repository that happens to have one.
+  if (insideInstall) {
+    if (fs.existsSync(path.join(resolved, 'fox.config.yaml'))) return resolved;
+    return INSTALL_ROOT;
+  }
+
+  // A working directory outside the install root (the test sandbox does this)
+  // resolves to the nearest ancestor holding a config, with the install root
+  // as the last resort.
+  let dir = resolved;
   for (let i = 0; i < 50; i++) {
     if (fs.existsSync(path.join(dir, 'fox.config.yaml'))) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  // Fallback: resolve relative to this file's known location in the repo.
-  return path.resolve(__dirname, '..', '..');
+  return INSTALL_ROOT;
 }
 
 export const ROOT = findRoot();
