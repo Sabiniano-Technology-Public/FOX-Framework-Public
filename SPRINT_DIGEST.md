@@ -1,4 +1,4 @@
-# Sprint Digest — 2026-12-07
+# Sprint Digest — 2026-12-08
 
 **AI-Readiness score:** 100/100
 

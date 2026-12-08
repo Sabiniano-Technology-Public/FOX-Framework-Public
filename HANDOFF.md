@@ -1,6 +1,6 @@
-# HANDOFF — 2026-12-07T21:55:31.331Z
+# HANDOFF — 2026-12-08T03:49:57.203Z
 
-Git: cef5927
+Git: 8a13bdf
 Open scouts: add-auth-sso, optimize-query-cache
 
 ## Ready tasks (1)
