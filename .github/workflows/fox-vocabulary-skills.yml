@@ -1,0 +1,68 @@
+name: fox-vocabulary-skills
+on:
+  push:
+    branches: [fox/vocabulary]
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fox/vocabulary
+      - name: add the shipped skill words
+        run: |
+          python3 - <<'FOX_PATCH'
+          import pathlib
+
+          p = pathlib.Path("docs/vocabulary.md")
+          lines = p.read_text().split("\n")
+
+          def find(needle):
+              idx = [i for i, l in enumerate(lines) if needle in l]
+              assert len(idx) == 1, (needle, len(idx))
+              return idx[0]
+
+          rows = [
+              "| **hunt** | a bug investigation from report to fix, when the cause is not yet known | shipped |",
+              "| **pounce** | claiming a ready bead and starting at once, with minimal ceremony | shipped |",
+              "| **cache** | the packed context snapshot a session starts from, so context is gathered once | shipped |",
+              "| **council** | adversarial review of a contested decision: builder against red team | shipped |",
+              "| **migrate** | adopting or upgrading a repository, guided by `BOOTSTRAP.md` | shipped |",
+          ]
+
+          i = find("| **litter** |")
+          lines[i + 1:i + 1] = rows
+
+          i = find("is cheaper than explaining them.")
+          note = (
+              "Ten of the words above already ship as agent skills under "
+              "`.agents/skills/fox-*` — `den`, `scout`, `lore`, `sprint`, `fleet`, "
+              "`hunt`, `pounce`, `cache`, `council`, `migrate` — so an agent handed "
+              "the word gets the procedure with it. Read those before inventing a "
+              "second word for an action that already has one."
+          )
+          lines[i + 2:i + 2] = ["", note]
+
+          i = find("| **conclave** |")
+          lines[i] = (
+              "| **conclave** | the forge word for what `fox-council` convenes: a review "
+              "that assembles, rules and disperses | — |"
+          )
+
+          p.write_text("\n".join(lines))
+          print("lines:", len(lines))
+          for l in lines:
+              if "**hunt**" in l or "**litter**" in l or "already ship as agent skills" in l:
+                  print("|", l)
+          FOX_PATCH
+      - name: commit and push
+        run: |
+          git config user.name "fox-bot"
+          git config user.email "fox-bot@users.noreply.github.com"
+          rm -f .github/workflows/fox-vocabulary-skills.yml
+          git add -A
+          git commit -m "docs: name the shipped fox skills in the field register [skip ci]"
+          git push origin HEAD:fox/vocabulary
