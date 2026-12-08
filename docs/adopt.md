@@ -3,6 +3,13 @@
 FOX is adopted into a repository you already have. It is additive: nothing of
 yours is removed, and every change lands on one branch you can review.
 
+## Two ways in
+
+| You have | Do this |
+|---|---|
+| No repo yet — or one per team in an org | [Use the org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate/generate), install the CLI, run `./bin/fox doctor`. Nothing to bootstrap: the repo is already FOX-shaped. |
+| An existing repo with history | Bootstrap it — additive, one reviewable branch, reversible. The rest of this page. |
+
 ## Requirements
 
 - `git`
@@ -14,6 +21,7 @@ configured.
 ## What bootstrap does
 
 ```sh
+git clone --depth 1 https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.git /tmp/fox
 node /tmp/fox/bin/fox bootstrap .            # plan only, writes nothing
 node /tmp/fox/bin/fox bootstrap . --apply    # apply on branch fox/bootstrap
 ```
@@ -44,7 +52,8 @@ delete the branch and forget about it.
 Your existing tracker does not need to be abandoned by hand.
 
 ```sh
-curl … | sh -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md
+curl -fsSL https://raw.githubusercontent.com/Sabiniano-Technology-Public/FOX-Framework-Public/main/install.sh \
+  -s -- --yes --import-tasks TODO.md --import-gaps GAPS.md
 ```
 
 | Flag | Reads | Produces |
@@ -117,10 +126,10 @@ is proven, and who decided what" without anyone being asked.
 
 ## Getting the framework
 
-The tour in this repository describes the model; the CLI, its test suite and its
-own governance data live in the framework repo:
+This repository is the framework: the tour, the CLI (`bin/fox`), its test
+suite and its own governance data all live here — one public repo, nothing
+behind a login.
 
-**[Sabiniano-Technology-Public/FOX-Framework-Public](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public)**
-
-Its `README.md` is the quickstart and `BOOTSTRAP.md` is the playbook an agent
-follows when you hand it the link.
+`README.md` is the quickstart and `BOOTSTRAP.md` is the playbook an agent
+follows when you hand it the link. For a new repo, start from the
+[org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate) instead.

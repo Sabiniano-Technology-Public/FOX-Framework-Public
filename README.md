@@ -41,6 +41,12 @@ CLI, Cursor, Copilot, or any agent that can run a shell, from inside your repo:
 The agent shows you a plan first and changes nothing until you say yes.
 [`BOOTSTRAP.md`](BOOTSTRAP.md) is the playbook it follows.
 
+**Starting a brand-new repo — or one per team in an organisation?** Copy the
+[FOX org template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate)
+(**Use this template**) instead of bootstrapping an empty repo: it is already
+FOX-shaped — governance files plus a tiny working project — so all that is
+left is `./bin/fox doctor`.
+
 **Or run the installer yourself** (from inside your repo; needs git + Node 18+):
 
 ```sh
