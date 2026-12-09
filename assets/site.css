@@ -199,6 +199,14 @@ pre.code .p { color: var(--primary); }
 .doc-card p { font-size: 15px; }
 .doc-card .more { font-family: var(--mono); font-size: 12px; color: var(--muted); display: inline-block; margin-top: 12px; }
 
+/* status band */
+.status-band { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.status-stat { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 18px 20px; }
+.status-num { display: block; font-family: var(--mono); font-size: 1.9rem; font-weight: 700; line-height: 1.2; color: var(--primary); }
+.status-label { display: block; font-size: 13.5px; color: var(--muted); }
+.status-link { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 22px 0 0; }
+.status-note { color: var(--muted); font-size: 14px; }
+
 /* footer */
 footer { border-top: 1px solid var(--border); padding: 38px 0 54px; margin-top: 20px; }
 .foot { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; justify-content: space-between; }
