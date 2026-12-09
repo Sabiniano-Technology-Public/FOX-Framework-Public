@@ -55,6 +55,31 @@
     });
   });
 
+  // Status band: numbers from docs/fox-state.json, written by `fox sync`
+  var band = document.getElementById("status-band");
+  if (band && window.fetch) {
+    fetch("docs/fox-state.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (fox) {
+        if (!fox) return;
+        var open = (fox.tasks || []).filter(function (t) { return t.status !== "closed"; });
+        var gaps = ((fox.governance || {}).gaps || []).filter(function (g) { return g.status === "open"; });
+        var values = {
+          scouts: (fox.scouts || []).length,
+          ready: (fox.ready || []).length,
+          open: open.length,
+          gaps: gaps.length,
+          score: fox.score == null ? "—" : fox.score,
+        };
+        Object.keys(values).forEach(function (key) {
+          var cell = band.querySelector('[data-stat="' + key + '"]');
+          if (cell) cell.textContent = String(values[key]);
+        });
+        band.hidden = false;
+      })
+      .catch(function () {});
+  }
+
   // Reveal on scroll
   var reveal = document.querySelectorAll(".reveal");
   if (!("IntersectionObserver" in window) || !reveal.length) {

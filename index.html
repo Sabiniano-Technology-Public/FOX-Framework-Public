@@ -38,6 +38,7 @@
       <a href="#guardrails">Gates</a>
       <a href="#glossary">Reference</a>
       <a href="#quickstart">Install</a>
+      <a href="docs/">Status</a>
       <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/concepts.md">Docs</a>
       <a class="nav-cta" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public">Repository →</a>
     </nav>
@@ -611,6 +612,28 @@ script to validate and derive documents from them.
         and <code>--import-gaps GAPS.md</code> fills the risk register; the original
         files are not modified.
       </p>
+    </div>
+  </section>
+
+  <!-- ── status ─────────────────────────────────────────────────────── -->
+  <section id="status">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="kicker">Live from this repository</p>
+        <h2>Where the plan lives.</h2>
+        <p>These numbers come from <code>docs/fox-state.json</code>, which
+        <code>./bin/fox sync</code> writes from the scouts, the task graph, the risk
+        register and the readiness checks. Nothing is typed by hand.</p>
+      </div>
+      <div class="status-band" id="status-band" hidden>
+        <div class="status-stat"><span class="status-num" data-stat="scouts">0</span><span class="status-label">open scouts</span></div>
+        <div class="status-stat"><span class="status-num" data-stat="ready">0</span><span class="status-label">ready tasks</span></div>
+        <div class="status-stat"><span class="status-num" data-stat="open">0</span><span class="status-label">tasks not closed</span></div>
+        <div class="status-stat"><span class="status-num" data-stat="gaps">0</span><span class="status-label">open gaps</span></div>
+        <div class="status-stat"><span class="status-num" data-stat="score">—</span><span class="status-label">readiness score</span></div>
+      </div>
+      <p class="status-link"><a class="btn btn-primary" href="docs/">Open Mission Control</a>
+      <span class="status-note">Board, governance registers, milestones, budgets and session logs.</span></p>
     </div>
   </section>
 

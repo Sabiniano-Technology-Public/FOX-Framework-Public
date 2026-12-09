@@ -10,7 +10,7 @@
 </div>
 
 <!-- FOX:STATUS:START -->
-**Open change proposals:** 0 · **Ready tasks:** 3/11 · **Open gaps:** 2 · **Open discrepancies:** 0 · _Updated 2026-12-08T08:12:46.404Z_
+**Open change proposals:** 0 · **Ready tasks:** 3/11 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-09T08:14:31.307Z_
 <!-- FOX:STATUS:END -->
 
 ## What this is
@@ -238,9 +238,18 @@ copies of `AGENTS.md`.
 | [`docs/REGISTER-SCHEMAS.md`](docs/REGISTER-SCHEMAS.md) | JSONL field definitions |
 | [`docs/vocabulary.md`](docs/vocabulary.md) | Naming rules for new identifiers |
 
-The optional status dashboard is off by default: `./bin/fox pages on` publishes
-a read-only GitHub Pages view of `TRAILS.md` and the registers. Nothing in the
-workflow depends on it.
+The status board is live at
+`https://sabiniano-technology-public.github.io/FOX-Framework-Public/docs/`.
+`./bin/fox sync` writes `docs/fox-state.json`, and the Pages workflow runs it
+before every deploy, so the board matches the repository. `./bin/fox pages
+on|off` only controls whether `sync` writes that snapshot on your machine.
+Nothing in the work loop depends on it.
+
+## License and credit
+
+MIT. Use FOX in any project, commercial or closed, and change it freely. The
+licence asks for one thing: keep the copyright line and a link to this
+repository in your credits. [`NOTICE`](NOTICE) holds the block to paste.
 
 ## Author
 
