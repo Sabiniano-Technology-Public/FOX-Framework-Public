@@ -30,12 +30,16 @@ your-repo/
 ├─ authority/register.jsonl    canonical repositories         ┘
 ├─ sessions/<agent>/<date>.md  work logs
 ├─ TRAILS.md · REPO_MAP.md · COMMANDS.md   generated views
+├─ scent/                      links to scouts/ and tracks/ (OpenSpec layout)
 └─ bin/fox                     the CLI (one Node script, no dependencies)
 ```
 
 `scouts/` appears the first time you run `./bin/fox scout new <slug>`; the
 register files under `evidence/`, `risk/` and `authority/` appear the first time
 you record something in them.
+
+`scent/` holds two symlinks, `changes -> scouts/` and `specs -> tracks/`. It is a
+view of this repository in the layout OpenSpec uses. No command reads it.
 
 ## THE_DEN.md
 

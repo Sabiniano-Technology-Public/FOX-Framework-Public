@@ -10,7 +10,7 @@ natively file-compatible with, the following open-source projects:
 
 | Project | What FOX borrows | License | Link |
 |---|---|---|---|
-| **OpenSpec** (Fission-AI/OpenSpec) | `specs/` + `changes/` delta-spec layout | MIT | https://github.com/Fission-AI/OpenSpec |
+| **OpenSpec** (Fission-AI/OpenSpec) | `specs/` + `changes/` delta-spec layout, shown here as `scent/` | MIT | https://github.com/Fission-AI/OpenSpec |
 | **GitHub Spec Kit** (github/spec-kit) | `constitution.md` global-rules pattern | MIT | https://github.com/github/spec-kit |
 | **Beads** (gastownhall/beads) | Git-backed dependency-aware task graph (JSONL) | MIT | https://github.com/gastownhall/beads |
 | **MADR** (Markdown Architectural Decision Records) | Numbered decision-record template | MIT | https://adr.github.io/madr/ |
@@ -21,6 +21,10 @@ FOX re-implements compatible readers/writers for these file formats in plain
 Node.js so a clone of this repository works without installing any of the
 above CLIs. If you already have `openspec`, `specify`, `bd`, or `tmux`
 installed, FOX will detect and use them automatically.
+
+`scent/` is the one place this repository shows an upstream layout: two
+symlinks, `changes -> ../scouts` and `specs -> ../tracks`. No FOX command reads
+it, and no upstream project name is used as a folder name in FOX.
 
 ## Further inspiration — concepts only, no code reused
 
