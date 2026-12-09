@@ -64,6 +64,7 @@
     margin-right: .6rem; border-bottom: 1px solid transparent;
   }
   .socials a:hover { opacity: 1; color: var(--primary); border-bottom-color: var(--primary); }
+dt { font-weight: 650; margin-top: .65rem; } dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -166,9 +167,35 @@ function renderOverview() {
   return wrap;
 }
 
+function milestonePanel(fox) {
+  const panel = el('section', {class: 'card'}, [el('h2', {text: 'Delivery milestones'})]);
+  const source = fox.milestones_md || '';
+  const lines = source.split('\n').map(line => line.trim()).filter(line => line.startsWith('|'));
+  if (lines.length < 3) {
+    panel.appendChild(el('p', {text: source || 'Define the first user outcome and how the team will verify it in MILESTONES.md.'}));
+    return panel;
+  }
+  const cells = row => row.replace(/^\||\|$/g, '').split('|').map(value => value.trim());
+  const headers = cells(lines[0]);
+  const grid = el('div', {class: 'grid'});
+  for (const line of lines.slice(2)) {
+    const values = cells(line);
+    const card = el('article', {class: 'card'}, [el('h3', {text: values[0]})]);
+    const details = el('dl');
+    headers.slice(1).forEach((label, index) => {
+      details.appendChild(el('dt', {text: label}));
+      details.appendChild(el('dd', {text: values[index + 1] || 'Pending'}));
+    });
+    card.appendChild(details);
+    grid.appendChild(card);
+  }
+  panel.appendChild(grid);
+  return panel;
+}
+
 function renderBoard() {
   const fox = state.fox || {};
-  const wrap = el('div', { class: 'card' }, [el('h3', { text: 'Kanban — Beads task graph' })]);
+  const wrap = el('div', { class: 'card' }, [milestonePanel(fox), el('h2', {text: 'Work behind the milestones'}), el('p', {text: 'Use the phase to connect each task to a milestone. Review its evidence before accepting the outcome.'})]);
   const table = el('table', {});
   table.appendChild(el('tr', {}, [
     el('th', {text:'ID'}), el('th', {text:'Title'}), el('th', {text:'Phase/Slice'}),
@@ -259,7 +286,7 @@ function renderGovernance() {
 
 function renderMilestones() {
   const fox = state.fox || {};
-  return el('div', { class: 'card' }, [el('h3', {text:'Milestones'}), el('pre', { text: fox.milestones_md || 'No MILESTONES.md found.' })]);
+  return milestonePanel(fox);
 }
 
 function renderApprovals() {
