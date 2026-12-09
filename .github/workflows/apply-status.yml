@@ -15,12 +15,12 @@ jobs:
       - name: Apply the patch and push
         run: |
           set -euo pipefail
-          base64 -d .foxchunks/p1 > /tmp/change.xz
-          echo "7a4f108977aaeda0f36168637fbf6ca4db59297ead8e4e88132605d758947b68  /tmp/change.xz" | sha256sum -c -
+          base64 -d .foxchunks/p2 > /tmp/change.xz
+          echo "d36ad3b544d3780a0778598a4c77cf721bf34fb3b1986d3b4144537c65ce06a2  /tmp/change.xz" | sha256sum -c -
           xz -d /tmp/change.xz
           git apply --index /tmp/change
           git config user.name "Codebuff"
           git config user.email "noreply@codebuff.com"
-          git rm -q .github/workflows/apply-status.yml .foxchunks/p1
-          git commit -m "feat: put the tracking board on the tour and add the credit block" -m "The tour gains a Status link and a band that reads docs/fox-state.json, the Pages workflow regenerates that snapshot before each deploy, and README plus NOTICE state the credit the MIT licence already asks for."
+          git rm -q .foxchunks/p1 .foxchunks/p2
+          git commit -m "feat: put the tracking board on the tour and add the credit block" -m "The tour gains a Status link and a band that reads docs/fox-state.json, and README plus NOTICE state the credit the MIT licence already asks for."
           git push
