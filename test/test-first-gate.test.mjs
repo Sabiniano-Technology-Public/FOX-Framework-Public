@@ -83,3 +83,29 @@ test('checkSize: a new branch is measured from its merge-base, not skipped', () 
   const over = checkSize({ base: '0000000', maxFiles: 5, maxLines: 100, run });
   assert.equal(over.ok, false);
 });
+
+test('checkSize: an unreachable base falls back to the merge-base', () => {
+  const run = (args) => {
+    if (args[0] === 'rev-parse') return args[3] === 'origin/main' ? 'ref-sha' : null;
+    if (args[0] === 'merge-base') return 'merge-sha';
+    if (args[0] === 'diff') {
+      // The base the caller supplied is gone (force push); only the merge-base works.
+      return args[2].startsWith('deadbeef') ? null : '10\t5\tsrc/a.mjs';
+    }
+    return null;
+  };
+  const result = checkSize({ base: 'deadbeef', maxFiles: 5, maxLines: 100, run });
+  assert.equal(result.skipped, undefined);
+  assert.equal(result.base, 'merge-sha');
+  assert.equal(result.files, 1);
+  assert.equal(result.ok, true);
+});
+
+test('checkSize: an unreachable base with no fallback skips', () => {
+  const run = (args) => {
+    if (args[0] === 'diff') return null;
+    return null;
+  };
+  const result = checkSize({ base: 'deadbeef', maxFiles: 5, maxLines: 100, run });
+  assert.equal(result.skipped, true);
+});

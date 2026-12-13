@@ -73,6 +73,15 @@ export function checkSize({
     used = resolved.base;
     numstat = numstatAgainst(used, run);
     if (numstat === null) {
+      // The given base can disappear after a force push; measure from where
+      // this branch left the default branch instead of giving up.
+      const fallback = resolveBase({ base: '', run });
+      if (fallback.base && fallback.base !== used) {
+        used = fallback.base;
+        numstat = numstatAgainst(used, run);
+      }
+    }
+    if (numstat === null) {
       return { ok: true, skipped: true, reason: `git cannot diff against ${used}`, ...limits, base: used };
     }
   }
