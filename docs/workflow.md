@@ -104,6 +104,8 @@ result is closed without one, so the gate does not depend on the machine that
 closed it. Both checks accept only a command and a result (`node --test -> 14
 passed`); a bare `ok` or `done` is rejected. `./bin/fox size` also runs in CI: a
 change over 25 files or 1,000 lines fails until it is split into another task.
+When a push has no base commit (a new branch), the size check measures from the
+merge-base with the default branch, so the first push is measured too.
 
 A `--force` close is the exception. It is recorded on the task and `fox tdd`
 reports it as a warning, not a failure, so one forced task cannot keep CI red.
