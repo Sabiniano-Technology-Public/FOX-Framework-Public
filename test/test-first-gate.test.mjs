@@ -21,7 +21,7 @@ fs.writeFileSync(
 );
 
 const { checkTdd } = await import('../scripts/check-tdd.mjs');
-const { checkSize, summarize } = await import('../scripts/check-size.mjs');
+const { checkSize, resolveBase, summarize } = await import('../scripts/check-size.mjs');
 
 test('checkTdd: a closed test-first task needs a command and a result', () => {
   const result = checkTdd();
@@ -52,5 +52,34 @@ test('checkSize: over either limit fails, under both passes, a missing base skip
   assert.equal(checkSize({ base: 'HEAD~1', diff, maxFiles: 3, maxLines: 100 }).ok, false);
   assert.equal(checkSize({ base: 'HEAD~1', diff, maxFiles: 10, maxLines: 50 }).ok, false);
   assert.equal(checkSize({ base: 'HEAD~1', diff, maxFiles: 10, maxLines: 100 }).ok, true);
-  assert.equal(checkSize({ base: '0000000000000000000000000000000000000000', diff }).skipped, true);
+  assert.equal(checkSize({ base: '', diff }).skipped, undefined);
+});
+
+test('resolveBase: an all-zero base becomes the merge-base with the default branch', () => {
+  const run = (args) => {
+    if (args[0] === 'rev-parse') return args[3] === 'origin/main' ? 'ref-sha' : null;
+    if (args[0] === 'merge-base') return 'merge-sha';
+    if (args[0] === 'diff') return '10\t5\tsrc/a.mjs';
+    return null;
+  };
+  assert.deepEqual(resolveBase({ base: '0000000', run }), { base: 'merge-sha', inferred_from: 'origin/main' });
+  assert.deepEqual(resolveBase({ base: 'abc123', run }), { base: 'abc123' });
+  assert.deepEqual(resolveBase({ base: '', run: () => null }), { base: null });
+});
+
+test('checkSize: a new branch is measured from its merge-base, not skipped', () => {
+  const run = (args) => {
+    if (args[0] === 'rev-parse') return args[3] === 'origin/main' ? 'ref-sha' : null;
+    if (args[0] === 'merge-base') return 'merge-sha';
+    if (args[0] === 'diff') return Array.from({ length: 6 }, () => '10\t5\tsrc/a.mjs').join('\n');
+    return null;
+  };
+  const within = checkSize({ base: '0000000', maxFiles: 6, maxLines: 100, run });
+  assert.equal(within.ok, true);
+  assert.equal(within.skipped, undefined);
+  assert.equal(within.base, 'merge-sha');
+  assert.equal(within.files, 6);
+
+  const over = checkSize({ base: '0000000', maxFiles: 5, maxLines: 100, run });
+  assert.equal(over.ok, false);
 });

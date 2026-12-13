@@ -7,6 +7,10 @@ import { p } from './lib/paths.mjs';
 export const DEFAULT_MAX_FILES = 25;
 export const DEFAULT_MAX_LINES = 1000;
 
+// Branches to measure from when CI has no usable base (a new branch, or the
+// first push to one, reports an all-zero "before" sha).
+const DEFAULT_BRANCHES = ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master'];
+
 // Written by `fox sync` and the Pages deploy; counting them would fail the
 // gate for work that never edited them.
 const GENERATED = [/^docs\/fox-state\.json$/, /^TRAILS\.md$/, /^REPO_MAP\.md$/, /^HANDOFF\.md$/, /^SPRINT_DIGEST\.md$/, /^COMMANDS\.md$/];
@@ -26,15 +30,28 @@ export function summarize(numstat) {
   return { files: rows.length, lines };
 }
 
-function gitNumstat(base) {
+function git(args) {
   try {
-    return execFileSync('git', ['diff', '--numstat', `${base}...HEAD`], {
-      cwd: p('.'),
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).toString();
+    return execFileSync('git', args, { cwd: p('.'), stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   } catch {
     return null;
   }
+}
+
+// Where this branch left the default branch. That point, not "nothing", is what
+// a first push into a new branch actually adds.
+export function resolveBase({ base = '', run = git } = {}) {
+  if (base && !/^0+$/.test(base)) return { base };
+  for (const ref of DEFAULT_BRANCHES) {
+    if (!run(['rev-parse', '--verify', '--quiet', ref])) continue;
+    const mergeBase = run(['merge-base', 'HEAD', ref]);
+    if (mergeBase) return { base: mergeBase, inferred_from: ref };
+  }
+  return { base: null };
+}
+
+function numstatAgainst(base, run) {
+  return run(['diff', '--numstat', `${base}...HEAD`]);
 }
 
 export function checkSize({
@@ -42,20 +59,22 @@ export function checkSize({
   maxFiles = DEFAULT_MAX_FILES,
   maxLines = DEFAULT_MAX_LINES,
   diff = null,
+  run = git,
 } = {}) {
-  if (!base || /^0+$/.test(base)) {
-    return {
-      ok: true,
-      skipped: true,
-      reason: 'no base commit to diff against — pass --base or set FOX_DIFF_BASE',
-      max_files: maxFiles,
-      max_lines: maxLines,
-    };
-  }
+  const limits = { max_files: maxFiles, max_lines: maxLines };
+  let numstat = diff;
+  let used = base;
 
-  const numstat = diff === null ? gitNumstat(base) : diff;
   if (numstat === null) {
-    return { ok: true, skipped: true, reason: `git cannot diff against ${base}`, max_files: maxFiles, max_lines: maxLines };
+    const resolved = resolveBase({ base, run });
+    if (!resolved.base) {
+      return { ok: true, skipped: true, reason: 'no base commit and no default branch to compare with', ...limits, base: null };
+    }
+    used = resolved.base;
+    numstat = numstatAgainst(used, run);
+    if (numstat === null) {
+      return { ok: true, skipped: true, reason: `git cannot diff against ${used}`, ...limits, base: used };
+    }
   }
 
   const { files, lines } = summarize(numstat);
@@ -63,8 +82,8 @@ export function checkSize({
     ok: files <= maxFiles && lines <= maxLines,
     files,
     lines,
-    max_files: maxFiles,
-    max_lines: maxLines,
+    ...limits,
+    base: used || null,
   };
 }
 
