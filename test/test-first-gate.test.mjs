@@ -14,6 +14,7 @@ fs.writeFileSync(
     { id: 'bd-4', title: 'gated, still open', status: 'in_progress', require_test_first: true, test_evidence: null },
     { id: 'bd-5', title: 'gated, closed with "ok"', status: 'closed', require_test_first: true, test_evidence: 'ok' },
     { id: 'bd-6', title: 'gated, closed with "done"', status: 'closed', require_test_first: true, test_evidence: 'done' },
+    { id: 'bd-7', title: 'gated, closed with --force', status: 'closed', require_test_first: true, test_evidence: '(closed with --force, no test result supplied)' },
   ]
     .map((record) => JSON.stringify(record))
     .join('\n') + '\n'
@@ -26,8 +27,16 @@ test('checkTdd: a closed test-first task needs a command and a result', () => {
   const result = checkTdd();
   assert.equal(result.ok, false);
   assert.deepEqual(result.violations.map((v) => v.id), ['bd-2', 'bd-5', 'bd-6']);
-  assert.equal(result.test_first_beads, 5);
+  assert.equal(result.test_first_beads, 6);
   assert.equal(result.awaiting_test_evidence, 1);
+});
+
+test('checkTdd: a --force close is a warning, not a failure', () => {
+  const forced = { id: 'bd-9', title: 'forced', status: 'closed', require_test_first: true, test_evidence: '(closed with --force, no test result supplied)' };
+  const result = checkTdd({ beads: [forced] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.violations, []);
+  assert.deepEqual(result.warnings.map((w) => w.id), ['bd-9']);
 });
 
 test('summarize: counts files and added plus deleted lines, binary rows add none', () => {
