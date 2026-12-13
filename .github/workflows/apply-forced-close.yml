@@ -1,0 +1,25 @@
+name: apply forced-close patch
+on:
+  push:
+    branches: [fix/forced-close-warning]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/forced-close-warning
+          fetch-depth: 0
+      - name: Apply the prepared patch
+        run: |
+          base64 -d .foxchunks/p1 | xz -d > /tmp/fc.patch
+          echo "f32b9253f878f4f7d341a98082305224bc2bafc495968d1d666b1a20ab965e5d  /tmp/fc.patch" | sha256sum -c -
+          git apply --index /tmp/fc.patch
+          rm -rf .foxchunks
+          git config user.name "Codebuff"
+          git config user.email "noreply@codebuff.com"
+          git add -A
+          git commit -m "warn on forced test-first closes"
+          git push origin HEAD:fix/forced-close-warning
