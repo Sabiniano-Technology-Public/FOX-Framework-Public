@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { p, readJSONL, writeJSONL, appendJSONL, nowISO, ensureDir } from './lib/paths.mjs';
+import { isTestEvidence, TEST_EVIDENCE_SHAPE } from './lib/test-evidence.mjs';
 
 const BEADS_PATH = p('.beads/issues.jsonl');
 
@@ -131,6 +132,11 @@ export function beadsClose(id, { evidence = null, testEvidence = null, force = f
   if (issue.require_test_first && !testEvidence && !force) {
     throw new Error(
       `Bead ${id} requires a recorded test result to close (fox close ${id} --test-evidence "<command -> result>", or --force to override).`
+    );
+  }
+  if (testEvidence && !isTestEvidence(testEvidence)) {
+    throw new Error(
+      `Bead ${id}: test evidence must be ${TEST_EVIDENCE_SHAPE}; "${testEvidence}" names no command and no result.`
     );
   }
   issue.status = 'closed';

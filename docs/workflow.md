@@ -101,8 +101,9 @@ A task created with `--require-test-first` has one accepted shape of work:
 
 CI runs `./bin/fox tdd` on every push. It fails when a task that required a test
 result is closed without one, so the gate does not depend on the machine that
-closed it. `./bin/fox size` also runs in CI: a change over 25 files or 1,000
-lines fails until it is split into another task.
+closed it. Both checks accept only a command and a result (`node --test -> 14
+passed`); a bare `ok` or `done` is rejected. `./bin/fox size` also runs in CI: a
+change over 25 files or 1,000 lines fails until it is split into another task.
 
 ## 6. Regenerate the derived files
 

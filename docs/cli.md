@@ -40,7 +40,8 @@ most only touch the files described in [anatomy](anatomy.md).
 `--scope "<glob,glob>"`, `--require-evidence`, `--require-test-first`,
 `--phase`, `--milestone`, `--slice`, `--owner`.
 `close` flags: `--evidence "<link or note>"`, `--test-evidence "<command -> result>"`,
-`--force` (records the exception).
+`--force` (records the exception). A test result must name the command and its
+result; `"ok"` or `"done"` alone is rejected.
 
 ## Proposals and decisions
 

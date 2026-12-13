@@ -12,6 +12,8 @@ fs.writeFileSync(
     { id: 'bd-2', title: 'gated, closed without evidence', status: 'closed', require_test_first: true, test_evidence: null },
     { id: 'bd-3', title: 'closed, not gated', status: 'closed', require_test_first: false, test_evidence: null },
     { id: 'bd-4', title: 'gated, still open', status: 'in_progress', require_test_first: true, test_evidence: null },
+    { id: 'bd-5', title: 'gated, closed with "ok"', status: 'closed', require_test_first: true, test_evidence: 'ok' },
+    { id: 'bd-6', title: 'gated, closed with "done"', status: 'closed', require_test_first: true, test_evidence: 'done' },
   ]
     .map((record) => JSON.stringify(record))
     .join('\n') + '\n'
@@ -20,11 +22,11 @@ fs.writeFileSync(
 const { checkTdd } = await import('../scripts/check-tdd.mjs');
 const { checkSize, summarize } = await import('../scripts/check-size.mjs');
 
-test('checkTdd: only a closed test-first task without a result is a violation', () => {
+test('checkTdd: a closed test-first task needs a command and a result', () => {
   const result = checkTdd();
   assert.equal(result.ok, false);
-  assert.deepEqual(result.violations.map((v) => v.id), ['bd-2']);
-  assert.equal(result.test_first_beads, 3);
+  assert.deepEqual(result.violations.map((v) => v.id), ['bd-2', 'bd-5', 'bd-6']);
+  assert.equal(result.test_first_beads, 5);
   assert.equal(result.awaiting_test_evidence, 1);
 });
 

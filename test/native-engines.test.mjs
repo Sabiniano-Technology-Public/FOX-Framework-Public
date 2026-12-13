@@ -58,6 +58,14 @@ test('beadsClose: require_test_first gate is independent of the evidence gate', 
   assert.equal(closed.test_evidence, 'npm test -> 5 passed');
 });
 
+test('beadsClose: placeholders are not a test result', () => {
+  const b = engines.beadsCreate({ title: 'tdd-placeholder', require_test_first: true });
+  for (const value of ['ok', 'done', 'passed', 'npm test', '-> 5 passed']) {
+    assert.throws(() => engines.beadsClose(b.id, { testEvidence: value }), /names no command and no result/);
+  }
+  assert.equal(engines.beadsClose(b.id, { testEvidence: 'node --test -> 14 passed' }).status, 'closed');
+});
+
 test('beadsClose: both gates must be satisfied independently when both are set', () => {
   const b = engines.beadsCreate({ title: 'double-gated', acceptance_evidence_required: true, require_test_first: true });
   assert.throws(() => engines.beadsClose(b.id, { evidence: 'proof' }), /requires a recorded test result/);
