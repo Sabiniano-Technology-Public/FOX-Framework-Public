@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { makeSandbox } from './helpers/sandbox.mjs';
+
+makeSandbox();
+fs.mkdirSync('.beads', { recursive: true });
+fs.writeFileSync(
+  '.beads/issues.jsonl',
+  [
+    { id: 'bd-1', title: 'gated and closed', status: 'closed', require_test_first: true, test_evidence: 'node --test -> 3 passed' },
+    { id: 'bd-2', title: 'gated, closed without evidence', status: 'closed', require_test_first: true, test_evidence: null },
+    { id: 'bd-3', title: 'closed, not gated', status: 'closed', require_test_first: false, test_evidence: null },
+    { id: 'bd-4', title: 'gated, still open', status: 'in_progress', require_test_first: true, test_evidence: null },
+  ]
+    .map((record) => JSON.stringify(record))
+    .join('\n') + '\n'
+);
+
+const { checkTdd } = await import('../scripts/check-tdd.mjs');
+const { checkSize, summarize } = await import('../scripts/check-size.mjs');
+
+test('checkTdd: only a closed test-first task without a result is a violation', () => {
+  const result = checkTdd();
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.violations.map((v) => v.id), ['bd-2']);
+  assert.equal(result.test_first_beads, 3);
+  assert.equal(result.awaiting_test_evidence, 1);
+});
+
+test('summarize: counts files and added plus deleted lines, binary rows add none', () => {
+  assert.deepEqual(summarize('12\t3\tsrc/a.mjs\n-\t-\tassets/logo.png\n'), { files: 2, lines: 15 });
+});
+
+test('summarize: generated files are not counted', () => {
+  assert.deepEqual(summarize('400\t0\tdocs/fox-state.json\n5\t1\tsrc/a.mjs\n'), { files: 1, lines: 6 });
+});
+
+test('checkSize: over either limit fails, under both passes, a missing base skips', () => {
+  const diff = Array.from({ length: 4 }, (_, i) => `10\t5\tsrc/${i}.mjs`).join('\n');
+  assert.equal(checkSize({ base: 'HEAD~1', diff, maxFiles: 3, maxLines: 100 }).ok, false);
+  assert.equal(checkSize({ base: 'HEAD~1', diff, maxFiles: 10, maxLines: 50 }).ok, false);
+  assert.equal(checkSize({ base: 'HEAD~1', diff, maxFiles: 10, maxLines: 100 }).ok, true);
+  assert.equal(checkSize({ base: '0000000000000000000000000000000000000000', diff }).skipped, true);
+});

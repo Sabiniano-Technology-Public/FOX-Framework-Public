@@ -96,6 +96,8 @@ Field definitions for every register: [REGISTER-SCHEMAS](REGISTER-SCHEMAS.md).
 | `./bin/fox hooks [install [--dry-run]\|uninstall\|status]` | Git hook state |
 | `./bin/fox contract` | Validate declared contracts |
 | `./bin/fox eval` | Run the golden-task checks in `evals/` |
+| `./bin/fox tdd` | Fail when a test-first task closed without a test result |
+| `./bin/fox size [--base <ref>] [--max-files N] [--max-lines N]` | Fail when a change touches more files or lines than the limit |
 | `./bin/fox sweep` | Repository lint: duplicate ids, stale decisions, banned licences |
 | `./bin/fox budget` | Current sprint spend against its budget |
 | `./bin/fox route "<description>"` | Choose a model tier for a task |

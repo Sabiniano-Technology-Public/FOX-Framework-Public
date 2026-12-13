@@ -1,6 +1,6 @@
-# HANDOFF — 2026-12-08T08:12:46.398Z
+# HANDOFF — 2026-12-13T14:02:42.485Z
 
-Git: f899340
+Git: 9b6f8d5
 Open scouts: none
 
 ## Ready tasks (3)
@@ -11,7 +11,7 @@ Open scouts: none
 In progress (2): bd-2cdd9c@alice, bd-501044@bob
 Active locks: none
 Open discrepancies (0): none
-Open risk/gaps (2): G-001[medium], G-003[low]
+Open risk/gaps (0): none
 Awaiting acceptance evidence (0): none
 Awaiting test-first evidence (0): none
 

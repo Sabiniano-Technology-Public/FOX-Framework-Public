@@ -29,6 +29,11 @@ coding agent reads the same instructions.
   `make help` (or equivalent) target, that's the real, complete index; run it.
 
 ## While working
+- Work test-first when the bead was created with `--require-test-first`: write
+  the test, run it, see it fail, then write the code. CI runs
+  `./bin/fox tdd` and fails a closed test-first bead with no test result.
+- Keep the change small. CI runs `./bin/fox size` and fails a change over 25
+  files or 1,000 lines; split that work into another bead instead.
 - Log progress with `./bin/fox checkpoint <scout-id> <step-id> ok|failed`
   so `./bin/fox resume` can recover from a crash or dropped session.
 - If you make an architectural decision that reverses a prior one, record it:
