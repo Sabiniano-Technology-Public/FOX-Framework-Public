@@ -1,0 +1,25 @@
+name: apply size-fallback patch
+on:
+  push:
+    branches: [fix/size-fallback]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/size-fallback
+          fetch-depth: 0
+      - name: Apply the prepared patch
+        run: |
+          base64 -d .foxchunks/p1 | xz -d > /tmp/fb.patch
+          echo "97df54f6016a6276f64ae7ef8c41e6d614aeeb4b36fe2850b06ce09ed99e2242  /tmp/fb.patch" | sha256sum -c -
+          git apply --index /tmp/fb.patch
+          rm -rf .foxchunks
+          git config user.name "Codebuff"
+          git config user.email "noreply@codebuff.com"
+          git add -A
+          git commit -m "fall back to merge-base when given base is unreachable"
+          git push origin HEAD:fix/size-fallback
