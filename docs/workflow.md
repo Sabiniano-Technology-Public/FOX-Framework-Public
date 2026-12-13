@@ -105,6 +105,14 @@ closed it. Both checks accept only a command and a result (`node --test -> 14
 passed`); a bare `ok` or `done` is rejected. `./bin/fox size` also runs in CI: a
 change over 25 files or 1,000 lines fails until it is split into another task.
 
+A `--force` close is the exception. It is recorded on the task and `fox tdd`
+reports it as a warning, not a failure, so one forced task cannot keep CI red.
+To clear the warning, record the real result on the closed task:
+
+```sh
+./bin/fox close bd-7f3a91 --test-evidence "node --test -> 14 passed"
+```
+
 ## 6. Regenerate the derived files
 
 ```sh
@@ -124,7 +132,7 @@ reasoning that generated files do not carry.
 |---|---|---|
 | Evidence | `bead-new --require-evidence` | `close` without `--evidence` |
 | Test-first | `bead-new --require-test-first` | `close` without `--test-evidence` |
-| Test-first in CI | `./bin/fox tdd` | a closed test-first task with no result |
+| Test-first in CI | `./bin/fox tdd` | a closed test-first task with no result (a `--force` close is a warning) |
 | Small change | `./bin/fox size` | more than 25 files or 1,000 changed lines |
 | Scope | `bead-new --scope …` | a staged file outside the scope |
 | Secrets | git hooks (installed by `init`, `claim` or `customize`) | a staged or outgoing line shaped like a key |

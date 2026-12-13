@@ -8,6 +8,10 @@ import { isTestEvidence, TEST_EVIDENCE_SHAPE } from './lib/test-evidence.mjs';
 
 const BEADS_PATH = p('.beads/issues.jsonl');
 
+// Written when a test-first bead is closed with --force: a recorded exception,
+// not a result. `fox tdd` reports it as a warning, never as a CI failure.
+export const FORCED_TEST_EVIDENCE = '(closed with --force, no test result supplied)';
+
 // ───────────────────────────── Beads (task graph) ─────────────────────────
 export function beadsList() {
   return readJSONL(BEADS_PATH);
@@ -146,7 +150,7 @@ export function beadsClose(id, { evidence = null, testEvidence = null, force = f
   }
   if (testEvidence) issue.test_evidence = testEvidence;
   if (force && !testEvidence && issue.require_test_first) {
-    issue.test_evidence = '(closed with --force, no test result supplied)';
+    issue.test_evidence = FORCED_TEST_EVIDENCE;
   }
   issue.updated = nowISO();
   writeJSONL(BEADS_PATH, issues);
