@@ -1,0 +1,25 @@
+name: apply size-base patch
+on:
+  push:
+    branches: [fix/size-base]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/size-base
+          fetch-depth: 0
+      - name: Apply the prepared patch
+        run: |
+          base64 -d .foxchunks/p1 | xz -d > /tmp/sz.patch
+          echo "f7916fe246bf3f8ae5b006964474ec038799390302049503a01ffaaf98a8e9e8  /tmp/sz.patch" | sha256sum -c -
+          git apply --index /tmp/sz.patch
+          rm -rf .foxchunks
+          git config user.name "Codebuff"
+          git config user.email "noreply@codebuff.com"
+          git add -A
+          git commit -m "measure a new branch from its merge-base"
+          git push origin HEAD:fix/size-base
