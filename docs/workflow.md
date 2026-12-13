@@ -88,6 +88,22 @@ Closing is gated:
 - `./bin/fox test` must pass before you commit;
 - `--force` closes anyway, and the exception is recorded on the task.
 
+### Test-first loop
+
+A task created with `--require-test-first` has one accepted shape of work:
+
+```sh
+./bin/fox test <filter>          # 1. write the test; run it; watch it fail
+# write the code
+./bin/fox test                   # 2. run the suite; it passes
+./bin/fox close bd-7f3a91 --test-evidence "node --test -> 14 passed"
+```
+
+CI runs `./bin/fox tdd` on every push. It fails when a task that required a test
+result is closed without one, so the gate does not depend on the machine that
+closed it. `./bin/fox size` also runs in CI: a change over 25 files or 1,000
+lines fails until it is split into another task.
+
 ## 6. Regenerate the derived files
 
 ```sh
@@ -107,6 +123,8 @@ reasoning that generated files do not carry.
 |---|---|---|
 | Evidence | `bead-new --require-evidence` | `close` without `--evidence` |
 | Test-first | `bead-new --require-test-first` | `close` without `--test-evidence` |
+| Test-first in CI | `./bin/fox tdd` | a closed test-first task with no result |
+| Small change | `./bin/fox size` | more than 25 files or 1,000 changed lines |
 | Scope | `bead-new --scope …` | a staged file outside the scope |
 | Secrets | git hooks (installed by `init`, `claim` or `customize`) | a staged or outgoing line shaped like a key |
 | Decision review | `lore stale --days 90` | a decision not confirmed in that window (reported by `sweep`) |

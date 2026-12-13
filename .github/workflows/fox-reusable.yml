@@ -27,6 +27,8 @@ jobs:
         node: ['20', '22']
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the change-size gate diffs against the base commit
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -34,6 +36,12 @@ jobs:
         run: node bin/fox doctor
       - name: Test suite (node --test, zero dependencies)
         run: node bin/fox test --coverage
+      - name: Test-first audit (no closed test-first task without a test result)
+        run: node bin/fox tdd
+      - name: Small-integration gate (change size)
+        env:
+          FOX_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node bin/fox size
       - name: Secret / banned-license scan
         run: node bin/fox sweep
       - name: Contract validation

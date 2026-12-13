@@ -181,7 +181,9 @@ to commit the suite.
 ```
 
 CI runs the suite on Ubuntu, macOS and Windows with Node 20 and 22, plus
-`doctor`, `sweep`, `contract`, a CLI smoke test and an MCP smoke test.
+`doctor`, `sweep`, `contract`, a CLI smoke test and an MCP smoke test. Two more
+steps keep the loop honest: `fox tdd` fails a closed test-first task with no
+test result, and `fox size` fails a change over 25 files or 1,000 lines.
 
 Hooks are installed by `fox init`, by `fox claim` (if they are missing or stale)
 and by `./bin/fox hooks install`. An existing hook of yours is backed up to
@@ -213,7 +215,7 @@ Scoping      scope check
 Durability   checkpoint <scout> <step> | resume | replay
 Registers    source | discrepancy | gap | authority | session-log | sessions
 Status       sync | map | score | digest | handoff | tui
-Quality      test | contract | eval | sweep | hooks
+Quality      test | contract | eval | sweep | tdd | size | hooks
 Adopt        bootstrap <repo> [--apply|--undo|--import-tasks|--import-gaps]
 ```
 

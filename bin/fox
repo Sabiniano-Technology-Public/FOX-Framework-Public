@@ -50,6 +50,8 @@ const bootstrap = await import('../scripts/bootstrap.mjs');
 const { installHooks, hooksStatus, uninstallHooks } = await import('../scripts/install-hooks.mjs');
 const { findDuplicateBeadIds } = await import('../scripts/lib/duplicate-beads.mjs');
 const init = await import('../scripts/init.mjs');
+const { checkTdd } = await import('../scripts/check-tdd.mjs');
+const { checkSize } = await import('../scripts/check-size.mjs');
 
 const [, , cmd, ...rest] = process.argv;
 
@@ -504,6 +506,27 @@ async function main() {
     case 'sweep':
       out(sweepHygiene(cfg()));
       break;
+    case 'tdd': {
+      const report = checkTdd();
+      out(report);
+      if (!report.ok) process.exit(1);
+      break;
+    }
+    case 'size': {
+      let args = rest;
+      let base, maxFiles, maxLines;
+      [base, args] = flag(args, 'base');
+      [maxFiles, args] = flag(args, 'max-files');
+      [maxLines, args] = flag(args, 'max-lines');
+      const report = checkSize({
+        base: base || undefined,
+        maxFiles: maxFiles ? Number(maxFiles) : undefined,
+        maxLines: maxLines ? Number(maxLines) : undefined,
+      });
+      out(report);
+      if (!report.ok) process.exit(1);
+      break;
+    }
 
     // ───────────────────────── pages / forge / upgrade ─────────────────────────
     case 'pages': {
@@ -560,7 +583,7 @@ Usage: ./bin/fox <command> [args]
   Fleet        fleet up|status|pause|approve|down <scout-id> | tui
   FinOps       budget | route <description>
   Skills       new-skill <name> | skill install <owner/repo/skill>
-  Quality      contract | eval | sweep
+  Quality      contract | eval | sweep | tdd | size [--base ref] [--max-files N] [--max-lines N]
   Evidence     source add|list|precedence | discrepancy add|resolve|list
   Risk         gap add|resolve|list
   Journal      session-log [--agent X --scout X] <summary> [--todo <item>;<item>] | sessions [agent]
