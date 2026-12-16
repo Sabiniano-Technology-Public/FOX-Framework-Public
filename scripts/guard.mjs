@@ -2,7 +2,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
 import { p } from './lib/paths.mjs';
 import { matchesScope } from './lib/scope.mjs';
 
@@ -68,7 +67,7 @@ function review(report, pin) {
 
 function git(args, input = '') {
   return decode(execFileSync('git', [
-    '--no-pager', '--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false', ...args,
+    '-C', p('.'), '--no-pager', '--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false', ...args,
   ], {
     cwd: p('.'), input, stdio: 'pipe', timeout: 5000, maxBuffer: 1024 * 1024,
     // Git for Windows understands /dev/null. Node's Windows device path
@@ -102,11 +101,14 @@ function plan(id, expected) {
   if (!Array.isArray(task.scope) || !task.scope.length || !task.scope.every(s => safe(s, true)))
     return hold('Declare a bounded scope with a literal top-level path.');
 
-  // Compare resolved paths rather than assuming an empty prefix is one LF.
-  const root = git(['rev-parse', '--show-toplevel']).replace(/\r?\n$/, '');
-  if (!root || path.relative(fs.realpathSync(root), fs.realpathSync(p('.'))) !== '')
-    return hold('Run the guard at the repository root.');
+  // Use Git's relative answer. Absolute paths can have multiple Windows spellings.
+  const marker = fs.lstatSync(p('.git'));
+  if (!marker.isFile() && !marker.isDirectory()) return hold('Check the worktree marker.');
+  const location = git(['rev-parse', '--is-inside-work-tree', '--show-cdup']).replaceAll('\r\n', '\n');
+  if (!location) return hold('Git returned no worktree information.');
+  if (location !== 'true\n\n') return hold('Run the guard at the repository root.');
   const head = git(['rev-parse', '--verify', 'HEAD^{commit}']).trim();
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head)) return hold('Verify the base commit.');
   const staged = git(['diff-index', '--cached', '--raw', '--no-abbrev', '-z', '--no-ext-diff',
     '--no-textconv', '--no-renames', '--ignore-submodules=none', head, '--']);
   if (!staged) return hold('Stage the candidate first.');
