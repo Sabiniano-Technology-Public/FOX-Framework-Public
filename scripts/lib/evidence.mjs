@@ -1,6 +1,4 @@
-// Evidence engine — a source-provenance register and a discrepancy register,
-// modeled directly on ts365-one-pilot's shared/SOURCES.md. Additive to FOX:
-// nothing here replaces beads/scouts/lore, it sits alongside them.
+// Register source provenance and conflicts alongside tasks and decisions.
 //
 // Why this exists: FOX's task graph answers "what's the work and is it
 // done." It has no place to record *why a claim is trustworthy* (which
@@ -13,10 +11,7 @@ import { p, readJSONL, writeJSONL, nowISO } from './paths.mjs';
 const SOURCES_PATH = p('evidence/sources.jsonl');
 const DISCREPANCIES_PATH = p('evidence/discrepancies.jsonl');
 
-// Precedence order, highest-trust first. Mirrors the rule ts365-one-pilot
-// states explicitly: a live read beats a dated implementation result, which
-// beats an audit/runbook, which beats a design/conversation record, which
-// beats a generated illustration.
+// Precedence order, highest trust first.
 export const SOURCE_PRECEDENCE = [
   'live_read', // direct read of the running system right now
   'dated_result', // a timestamped implementation/test result

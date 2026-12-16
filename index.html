@@ -32,7 +32,7 @@
     </a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
     <nav class="nav-links" id="nav-links" aria-label="Sections">
-      <a href="#problem">Why files</a>
+      <a href="#problem">Why</a>
       <a href="#loop">Workflow</a>
       <a href="#anatomy">Layout</a>
       <a href="#guardrails">Gates</a>
@@ -41,7 +41,7 @@
       <a href="docs/">Status</a>
       <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/concepts.md">Docs</a>
       <a class="nav-cta" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public">Repository →</a>
-      <a href="walkthrough/">Example walkthrough</a>
+      <a href="walkthrough/">Example</a>
     </nav>
   </div>
 </header>
@@ -65,6 +65,7 @@
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#quickstart">Install</a>
+          <a class="btn btn-ghost" href="#notebook">Try the project notebook</a>
           <a class="btn btn-ghost" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/workflow.md">Read the workflow</a>
         </div>
         <ul class="badges">
@@ -131,6 +132,37 @@
           <h3>Two runtime requirements</h3>
           <p>Git and Node.js 18 or newer. No accounts, no packages to install, no service to keep running, and the repository is readable with <code>cat</code> if the CLI is gone.</p>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="notebook" aria-labelledby="notebook-title">
+    <div class="wrap grid-2">
+      <div class="section-head">
+        <p class="kicker">FOX + Offidia</p>
+        <h2 id="notebook-title">Take the task board with you.</h2>
+        <p>Follow a dependency, set a deadline or open the spec from the same notebook.
+          Try the fictional notes project in
+          <a href="https://cr545l.github.io/offidia/#p/p-start" target="_blank" rel="noopener noreferrer">Offidia ↗</a>.
+          Choose <strong>Import → From offidia…</strong> and select the downloaded file.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="fox-project.html" download>Download project</a>
+          <a class="btn btn-ghost" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/notebook.md">Use your tasks</a>
+        </div>
+      </div>
+      <div class="project-card">
+        <p class="kicker">Sample project · Note search</p>
+        <h3>Find a saved note by keyword</h3>
+        <ol>
+          <li><span>Search the notes store</span><strong>In progress</strong></li>
+          <li><span>Expose search in the CLI</span><strong>Needs 1</strong></li>
+          <li><span>Document the CLI</span><strong>Needs 2</strong></li>
+        </ol>
+        <details><summary>How does a card reach review?</summary>
+          <p>Pin the staged change. Check the isolated runner rejected a bad example.
+          Compare three fresh runs against an independent result. Stop on the first mismatch.</p>
+          <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/docs/workflow.md#review-one-staged-candidate">See the review checks →</a>
+        </details>
       </div>
     </div>
   </section>
@@ -434,8 +466,7 @@ script to validate and derive documents from them.
       <div class="section-head reveal">
         <p class="kicker">Gates</p>
         <h2>Checks you attach to a task or a hook.</h2>
-        <p>Nothing is enforced retroactively. Each gate is either a flag on one task
-        or a Git hook on the repository, and every bypass is recorded.</p>
+        <p>Choose gates for each task. Use <code>fox guard</code> to review a staged change against results from an external sandbox.</p>
       </div>
       <div class="grid-3">
         <div class="gate reveal">

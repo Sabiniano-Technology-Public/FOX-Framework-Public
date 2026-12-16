@@ -1,9 +1,5 @@
-// Cross-repo authority register — modeled on ts365-one-pilot's README,
-// which states outright that it does NOT override the canonical skills
-// tracker or the governance repo elsewhere. FOX's burrows registry (see
-// fox.config.yaml) lists related repos, but a flat list doesn't say which
-// repo is authoritative for which subject when two repos could plausibly
-// both claim to speak for it. This register makes that explicit and
+// List which repository owns each subject. Related repositories can
+// cover similar topics, so keep those decisions explicit and
 // machine-readable. Kept as its own JSONL file (not inside fox.config.yaml)
 // since FOX's zero-dependency YAML writer only supports scalar lists, not
 // lists of objects.

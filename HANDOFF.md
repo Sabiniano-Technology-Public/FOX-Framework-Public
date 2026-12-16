@@ -1,7 +1,7 @@
-# HANDOFF — 2026-12-13T14:02:42.485Z
+# HANDOFF — 2026-12-16T06:50:07.669Z
 
-Git: 9b6f8d5
-Open scouts: none
+Git: 49d1a70
+Open scouts: guarded-notebooks
 
 ## Ready tasks (3)
 - `bd-a39a9a` Plain task

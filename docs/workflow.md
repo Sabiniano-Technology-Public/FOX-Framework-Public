@@ -185,3 +185,64 @@ A sprint file fixes the timebox, the goal, the committed tasks and the budgets:
 
 At the degrade threshold the rule is to stop starting new work and report the
 overrun in the sprint file.
+
+## Review one staged candidate
+
+A team can require this check before accepting a change. It is a read-only
+review step. It grants no permission to close, merge, publish or retry.
+Use a trusted FOX checkout and an independent reviewer.
+
+1. Claim one task with a narrow scope such as `src/notes.mjs,test/notes.mjs`.
+   Stage only its regular file additions and edits. Keep the task register
+   and runner configuration outside the candidate. Resolve dependencies.
+2. Freeze the inputs, check version, expected output and its exact byte
+   encoding before running the candidate. Compute the expected SHA-256
+   independently. Record the pin returned by the first command separately.
+3. Verify an external runner enforces fresh, unprivileged sandboxes, no
+   network or credentials, read-only source and bounded temporary storage,
+   CPU, memory and time. Supply the staged snapshot, never a mutable working
+   tree. Require a deliberately wrong result to fail for the expected reason.
+4. Run serially. Compare each result with the expected digest. Stop at the
+   first difference, timeout or missing observation. Keep the failed attempt.
+   Find the cause and start a new review after a correction. A vote or an
+   extra retry cannot replace the failed run.
+5. Compare a complete runner report with the original pin. Inspect the
+   independent evidence before making a human decision. If a prior write
+   has an unknown outcome, inspect the destination before any further write.
+
+```sh
+./bin/fox guard plan bd-7f3a91 "$EXPECTED_SHA256"
+./bin/fox guard check bd-7f3a91 "$PIN" < report.json
+```
+
+The report has this exact shape. Replace placeholders with lowercase,
+64-character SHA-256 values from the recorded plan and actual observations.
+
+```json
+{
+  "pin": "<pin>",
+  "expected": "<expected digest>",
+  "isolation": {
+    "network": false, "credentials": false, "readOnlySource": true,
+    "disposable": true, "privileged": false, "bounded": true
+  },
+  "negativeControl": "rejected",
+  "runs": [
+    {"id":"a","sequence":1,"status":"passed","sha256":"<observed digest>"},
+    {"id":"b","sequence":2,"status":"passed","sha256":"<observed digest>"},
+    {"id":"c","sequence":3,"status":"passed","sha256":"<observed digest>"}
+  ]
+}
+```
+
+A plan binds the task record, HEAD, staged changes and expected digest.
+Use ASCII paths with a literal first segment and at most four wildcard
+characters per scope pattern. The claim must match the current FOX user.
+Pipe one completed report of at most 16 KiB within five seconds.
+Use distinct run IDs of 1–64 letters, digits, underscores or hyphens.
+
+**HOLD** exits nonzero with a diagnostic. **REVIEW** means three distinct
+reported results matched expectations. The CLI checks the submitted data.
+It cannot create an OS sandbox, attest a runner, detect omitted attempts
+or authenticate unique runs across reports. Keep that history independently.
+[Notebook checklists](notebook.md) help a reviewer record the decision.
