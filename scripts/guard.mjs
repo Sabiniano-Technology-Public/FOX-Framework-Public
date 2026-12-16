@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import { devNull } from 'node:os';
+import path from 'node:path';
 import { p } from './lib/paths.mjs';
 import { matchesScope } from './lib/scope.mjs';
 
@@ -71,8 +71,11 @@ function git(args, input = '') {
     '--no-pager', '--no-optional-locks', '--no-replace-objects', '-c', 'core.fsmonitor=false', ...args,
   ], {
     cwd: p('.'), input, stdio: 'pipe', timeout: 5000, maxBuffer: 1024 * 1024,
+    // Git for Windows understands /dev/null. Node's Windows device path
+    // cannot be used as a portable Git configuration filename.
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
-      GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' },
+      TEMP: process.env.TEMP, TMP: process.env.TMP,
+      GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' },
   }));
 }
 
@@ -99,7 +102,10 @@ function plan(id, expected) {
   if (!Array.isArray(task.scope) || !task.scope.length || !task.scope.every(s => safe(s, true)))
     return hold('Declare a bounded scope with a literal top-level path.');
 
-  if (git(['rev-parse', '--show-prefix']) !== '\n') throw Error();
+  // Compare resolved paths rather than assuming an empty prefix is one LF.
+  const root = git(['rev-parse', '--show-toplevel']).replace(/\r?\n$/, '');
+  if (!root || path.relative(fs.realpathSync(root), fs.realpathSync(p('.'))) !== '')
+    return hold('Run the guard at the repository root.');
   const head = git(['rev-parse', '--verify', 'HEAD^{commit}']).trim();
   const staged = git(['diff-index', '--cached', '--raw', '--no-abbrev', '-z', '--no-ext-diff',
     '--no-textconv', '--no-renames', '--ignore-submodules=none', head, '--']);
@@ -114,7 +120,8 @@ function plan(id, expected) {
       return hold('Stage only regular file additions and edits inside this task’s scope.');
     blobs.push(row[1]);
   }
-  if (git(['cat-file', '--batch-check=%(objecttype)'], blobs.join('\n') + '\n') !== 'blob\n'.repeat(blobs.length))
+  const types = git(['cat-file', '--batch-check=%(objecttype)'], blobs.join('\n') + '\n');
+  if (types.replaceAll('\r\n', '\n') !== 'blob\n'.repeat(blobs.length))
     return hold('Restore the missing staged blobs.');
   const pin = createHash('sha256').update(JSON.stringify(['guard-v1', task, head, staged, expected])).digest('hex');
   return { ok: true, status: 'PLANNED', pin };

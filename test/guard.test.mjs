@@ -31,7 +31,8 @@ test('guard binds one claim and the actual staged candidate', async () => {
   held(await plan()); // no Git repository
   git('init', '-q');
   git('-c', 'user.name=test', '-c', 'user.email=test@example.org', 'commit', '--allow-empty', '-qm', 'start');
-  held(await plan()); // empty
+  const empty = await plan();
+  assert.equal(empty.reason, 'Stage the candidate first.');
   fs.mkdirSync('docs');
   fs.writeFileSync('docs/note.md', 'candidate');
   git('add', 'docs/note.md');
@@ -44,7 +45,9 @@ test('guard binds one claim and the actual staged candidate', async () => {
   held(await plan());
   save(task);
   const before = fs.readFileSync('.beads/issues.jsonl');
-  const { pin } = await plan();
+  const result = await plan();
+  assert.ok(result.ok, result.reason);
+  const { pin } = result;
   assert.match(pin, /^[0-9a-f]{64}$/);
   assert.deepEqual(await plan(), { ok: true, status: 'PLANNED', pin });
   const report = {
