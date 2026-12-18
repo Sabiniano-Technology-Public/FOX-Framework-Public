@@ -1,7 +1,4 @@
-// Per-agent narrative session logs — modeled on ts365-one-pilot's
-// claude-individual/session-*.md and chatgpt-work/ logs: a dated, readable
-// narrative of what an agent actually did in a session (not just the task
-// graph's status fields), with secrets scrubbed before it ever hits disk.
+// Redact secret-shaped values before writing a dated session note.
 //
 // This is deliberately separate from HANDOFF.md: HANDOFF.md is a generated
 // snapshot of current state; a session log is an append-only narrative

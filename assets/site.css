@@ -85,7 +85,7 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--text); }
 .brand-mark { height: 36px; width: auto; flex: none; }
 .nav-inner { min-height: 66px; }
 .brand span small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; line-height: 1.4; white-space: nowrap; }
-.nav-links { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+.nav-links { display: flex; align-items: center; gap: 16px; margin-left: auto; }
 .nav-links a { color: var(--muted); font-size: 15px; }
 .nav-links a:hover { color: var(--text); text-decoration: none; }
 .nav-cta { border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; color: var(--text) !important; background: var(--surface); }
@@ -231,8 +231,8 @@ footer { border-top: 1px solid var(--border); padding: 38px 0 54px; margin-top: 
   .tree { font-size: 11.5px; }
 }
 
-/* Nine nav items and the brand need about 1020px. Collapse the nav before they collide. */
-@media (max-width: 1080px) {
+/* Allow room for the brand and walkthrough link. Collapse the nav before they collide. */
+@media (max-width: 1160px) {
   .nav-links { display: none; }
   .nav-links.open { display: flex; position: absolute; top: 66px; left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px 24px 22px; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
   .nav-toggle { display: block; }
@@ -248,3 +248,15 @@ footer { border-top: 1px solid var(--border); padding: 38px 0 54px; margin-top: 
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+#notebook { scroll-margin-top: 60px; }
+#notebook .hero-actions { margin: 24px 0 0; }
+.project-card { align-self: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(18px, 3vw, 32px); }
+.project-card h3 { margin: 4px 0 18px; }
+.project-card ol { padding: 0; counter-reset: item; }
+.project-card li { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); font-size: 15px; }
+.project-card li::before { counter-increment: item; content: counter(item); color: var(--muted); font-family: var(--mono); }
+.project-card strong { font: 12px var(--mono); color: var(--muted); margin-left: auto; white-space: nowrap; }
+.project-card li:first-child strong { color: var(--ok); }
+.project-card details { color: var(--muted); font-size: 15px; }
+.project-card summary { cursor: pointer; color: var(--accent); }

@@ -17,10 +17,8 @@ export function beadsList() {
   return readJSONL(BEADS_PATH);
 }
 
-// Status taxonomy is intentionally richer than a 3-state graph: the
-// ts365-one-pilot gap analysis showed real governance work needs more than
-// open/in_progress/closed. These statuses are additive — 'open' and
-// 'in_progress' and 'closed' keep working exactly as before.
+// Preserve the original open, in_progress and closed states alongside
+// planning, review and hold states.
 export const BEAD_STATUSES = [
   'planned',
   'ready',
@@ -38,9 +36,7 @@ export function beadsCreate({
   deps = [],
   scout = null,
   priority = 'normal',
-  // Phase/Milestone/Slice hierarchy (e.g. PL-M01 / PL-S012), modeled on
-  // ts365-one-pilot's platform/BUILD-TRACKER.md. All optional — a bead with
-  // none of these behaves exactly as before.
+  // Optional planning fields let one task appear in several project views.
   phase = null,
   milestone = null,
   slice = null,
@@ -121,10 +117,7 @@ export function beadsClose(id, { evidence = null, testEvidence = null, force = f
   const issues = beadsList();
   const issue = issues.find((i) => i.id === id);
   if (!issue) throw new Error(`No such bead: ${id}`);
-  // Acceptance-evidence-gated closure: a bead flagged on creation cannot be
-  // closed on say-so alone — it needs a link/path/note proving the work, the
-  // same discipline as ts365-one-pilot's "Acceptance evidence / dependency"
-  // column. --force (or force:true) is an explicit, logged escape hatch.
+  // A forced close records an explicit exception in the task history.
   if (issue.acceptance_evidence_required && !evidence && !force) {
     throw new Error(
       `Bead ${id} requires acceptance evidence to close (fox close ${id} --evidence "<link-or-note>", or --force to override).`

@@ -506,6 +506,15 @@ async function main() {
     case 'sweep':
       out(sweepHygiene(cfg()));
       break;
+    case 'guard':
+    case 'notebook': {
+      const result = cmd === 'guard'
+        ? await (await import('../scripts/guard.mjs')).guard(rest)
+        : (await import('../scripts/notebook.mjs')).notebook(rest, INVOCATION_CWD);
+      out(result);
+      if (!result.ok) process.exitCode = 1;
+      break;
+    }
     case 'tdd': {
       const report = checkTdd();
       out(report);
@@ -584,6 +593,8 @@ Usage: ./bin/fox <command> [args]
   FinOps       budget | route <description>
   Skills       new-skill <name> | skill install <owner/repo/skill>
   Quality      contract | eval | sweep | tdd | size [--base ref] [--max-files N] [--max-lines N]
+  Review       guard plan <id> <expected-sha256> | guard check <id> <pin> < report.json
+  Offidia      notebook export <new.html> [--details] [--doc file.md] | notebook review <saved.html>
   Evidence     source add|list|precedence | discrepancy add|resolve|list
   Risk         gap add|resolve|list
   Journal      session-log [--agent X --scout X] <summary> [--todo <item>;<item>] | sessions [agent]

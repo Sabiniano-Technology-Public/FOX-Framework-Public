@@ -43,6 +43,15 @@ most only touch the files described in [anatomy](anatomy.md).
 `--force` (records the exception). A test result must name the command and its
 result; `"ok"` or `"done"` alone is rejected.
 
+## Planning and review
+
+| Command | Result |
+|---|---|
+| `./bin/fox notebook export ../project.html [--details] [--doc MILESTONES.md]` | New [Offidia task board and notebook](notebook.md) |
+| `./bin/fox notebook review ../saved.html` | Read-only preview of status and priority proposals |
+| `./bin/fox guard plan <id> <expected-sha256>` | Pin one claimed task and staged changes |
+| `./bin/fox guard check <id> <pin> < report.json` | Check a [runner report](workflow.md#review-one-staged-candidate) for human review |
+
 ## Proposals and decisions
 
 | Command | What it does |

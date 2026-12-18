@@ -1,9 +1,5 @@
-// Risk/Gap register — modeled on ts365-one-pilot's platform/GAPS.md
-// (Gap / Consequence / Closure-and-owner). Separate from the beads task
-// graph on purpose: a gap is a *known unresolved exposure*, not a unit of
-// work someone has committed to doing next. Closing a gap should point at
-// the bead(s) that actually closed it, but the gap record survives as a
-// dated history of what was known and when.
+// A gap describes an unresolved exposure. Keep its history and link
+// the work that resolved it when the gap closes.
 import { p, readJSONL, writeJSONL, nowISO } from './paths.mjs';
 
 const GAPS_PATH = p('risk/gaps.jsonl');

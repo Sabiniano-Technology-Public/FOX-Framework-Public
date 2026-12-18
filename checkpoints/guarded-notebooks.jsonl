@@ -1,0 +1,9 @@
+{"ts":"2026-12-16T06:41:35.898Z","step_id":"notebook-tests","status":"failed","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:46:28.236Z","step_id":"notebook-tests","status":"ok","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:46:54.323Z","step_id":"guard-tests","status":"ok","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:49:40.128Z","step_id":"import-check","status":"ok","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:49:40.230Z","step_id":"preview-check","status":"ok","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:52:54.560Z","step_id":"windows-tests","status":"failed","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:52:58.470Z","step_id":"local-check","status":"ok","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:54:36.368Z","step_id":"windows-root","status":"failed","git_sha":null,"test_status":null,"model":null,"tokens":0}
+{"ts":"2026-12-16T06:54:56.381Z","step_id":"root-check","status":"ok","git_sha":null,"test_status":null,"model":null,"tokens":0}

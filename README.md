@@ -10,7 +10,7 @@
 </div>
 
 <!-- FOX:STATUS:START -->
-**Open change proposals:** 0 · **Ready tasks:** 3/11 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-09T08:14:31.307Z_
+**Open change proposals:** 1 · **Ready tasks:** 3/13 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-16T06:52:58.898Z_
 <!-- FOX:STATUS:END -->
 
 ## What this is
@@ -38,6 +38,23 @@ The design borrows from [OpenSpec](https://github.com/Fission-AI/OpenSpec),
 [GitHub Spec Kit](https://github.com/github/spec-kit),
 [Beads](https://github.com/gastownhall/beads) and
 [MADR](https://adr.github.io/madr/); see `ATTRIBUTION.md`.
+
+## Plan visually with Offidia
+
+[Download the example](fox-project.html) using **Download raw file**.
+In [Offidia](https://cr545l.github.io/offidia/#p/p-start), choose
+**Import → From offidia…**. Open a task, follow its dependencies, schedule
+a deadline and link the decision to an acceptance check.
+
+```sh
+./bin/fox notebook export ../planning.html
+./bin/fox notebook review ../saved-copy.html
+```
+
+[Choose which details and docs to include](docs/notebook.md). The CLI
+previews status and priority changes locally. Git keeps the approved state.
+Use [guard plan and guard check](docs/workflow.md#review-one-staged-candidate)
+to compare three sandbox results with an independent expectation before review.
 
 ## Install
 
