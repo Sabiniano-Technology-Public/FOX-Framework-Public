@@ -7,6 +7,10 @@
   [![Open the workspace](https://img.shields.io/badge/Open-workspace%20page-10b981?style=for-the-badge)](https://sabiniano-technology-public.github.io/FOX-Framework-Public/workspace/fox-workspace.html)
   [![Use in a repo](https://img.shields.io/badge/Use-in%20a%20repo-334155?style=for-the-badge&logo=git&logoColor=white)](#install)
   [![Skills](https://img.shields.io/badge/Skills-for%20any%20AI-fbbf24?style=for-the-badge)](chat/skills/)
+  [![Website](https://img.shields.io/badge/Website-sabiniano.tech-090a0d?style=for-the-badge)](https://sabiniano.tech/)
+
+  [![GitHub stars](https://img.shields.io/github/stars/Sabiniano-Technology-Public/FOX-Framework-Public?style=social)](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public/stargazers)
+  <sub>If FOX helps you, a star helps other people find it.</sub>
 
   [![Claude](https://img.shields.io/badge/Open%20in-Claude-d97757?style=for-the-badge&logo=anthropic&logoColor=white)](https://claude.ai/new?q=Use%20the%20FOX%20framework%3A%20read%20https%3A//github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/chat/START.md%20and%20follow%20its%20start%20prompt.%20Begin%20by%20asking%20me%20your%20questions.)
   [![ChatGPT](https://img.shields.io/badge/Open%20in-ChatGPT-10a37f?style=for-the-badge&logo=openai&logoColor=white)](https://chatgpt.com/?q=Use%20the%20FOX%20framework%3A%20read%20https%3A//github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/chat/START.md%20and%20follow%20its%20start%20prompt.%20Begin%20by%20asking%20me%20your%20questions.)
@@ -52,8 +56,12 @@ How we work:
    milestones_upsert (id, title, start YYYY-MM, end YYYY-MM, status todo|doing|done),
    lore_append (decisions: title, decision), gaps_upsert (risks: id, severity, summary, closure_plan, status),
    questions_upsert / questions_answer, skills_upsert (name, description "Use when…", steps), reports_append (title, body),
+   schedules_upsert (id, what, mode, cadence daily|weekly|biweekly|monthly, day MO-SU, time HH:MM, owner),
    current_state, desired_state.
-8. Commands I can type any time: "check in", "status report", "plan", "review", "create a skill", "hand off", "token saver on/off".
+8. Finish every answer with "Next:" and 2-3 short follow-up prompts I could type.
+9. Commands I can type any time: "check in", "status report", "update report since <date>", "plan", "review", "risk audit",
+   "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
+   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "create a skill", "hand off", "token saver on/off".
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
@@ -94,6 +102,27 @@ works in chat apps, in the workspace page and in coding agents.
 | [`fox-skill-maker`](chat/skills/fox-skill-maker/SKILL.md) | Turn any repeated task into a new skill |
 | [`fox-lean`](chat/skills/fox-lean/SKILL.md) | Keep solutions small and answers short (token saver) |
 | [`fox-handoff-chat`](chat/skills/fox-handoff-chat/SKILL.md) | Move to a fresh chat or another AI without losing anything |
+| [`fox-team`](chat/skills/fox-team/SKILL.md) | Run a roundtable: Strategic lead, Architect, Project manager, Engineer and Reviewer take turns |
+| [`fox-schedule`](chat/skills/fox-schedule/SKILL.md) | Set a repeating rhythm of check-ins, reports and reviews |
+| [`fox-collaborate`](chat/skills/fox-collaborate/SKILL.md) | Bring in teammates and combine their updates |
+
+Coding agents get the same ideas as repo skills: [`fox-report`](.agents/skills/fox-report/SKILL.md) and
+[`fox-team`](.agents/skills/fox-team/SKILL.md) (personas as subagents, with a separate reviewer).
+
+## Work as a team
+
+Everyone works in their own AI chat; one HTML page carries the project between you.
+
+1. **Share:** workspace page → **Team** → *Download copy to send* and *Copy invite message* (it links this repo).
+   Use *Sealed copy* for anything confidential.
+2. **Work:** your teammate opens the page, picks a mode in **Chat** (Check in, New idea, Team roundtable…), opens
+   their own AI app, pastes the answer back and saves.
+3. **Merge:** **Team → Merge a teammate's copy** shows what changes before you apply it. The newer change wins and
+   your newer edits are kept.
+4. **Report:** **Reports** builds a status report or an update report (what changed since a date). Download it, or
+   *Copy as Teams card* for Microsoft Teams.
+5. **Rhythm:** **Team rhythm** turns repeating check-ins and reports into calendar events, or prompts for AI apps
+   that support scheduled tasks. In a repo, the opt-in `FOX scheduled report` workflow builds the Friday report.
 
 ## Chat, page and repo: one project
 
@@ -102,6 +131,8 @@ works in chat apps, in the workspace page and in coding agents.
 | Only a chat app | The prompt above | Paste `FOX_PATCH` into the workspace page; save the page |
 | The workspace page | **Chat → Open Claude / ChatGPT / Gemini / Copilot** | The page copies your project into the prompt |
 | A Git repo | [`fox init` or `fox bootstrap`](#install) | `./bin/fox workspace` makes the page from the repo; `./bin/fox chat-import patch.json --apply` brings chat changes back |
+| A chat app you set up once | `./bin/fox chat-pack` | Add `CHAT_SYSTEM.md` as instructions and `KNOWLEDGE_SNAPSHOT.md` as knowledge |
+| A manager who wants updates | `./bin/fox report update --since 2027-01-01` | Or the workspace page's **Reports** tab |
 
 ## What this is (repo mode)
 
@@ -370,6 +401,7 @@ repository in your credits. [`NOTICE`](NOTICE) holds the block to paste.
 
 Created and maintained by **Shiy Sabiniano**.
 
+- Website: [sabiniano.tech](https://sabiniano.tech/)
 - GitHub: [@xgrayfoxss21](https://github.com/xgrayfoxss21)
 - X: [@ShiySabiniano](https://x.com/ShiySabiniano)
 - LinkedIn: [shiy-sabiniano](https://www.linkedin.com/in/shiy-sabiniano)

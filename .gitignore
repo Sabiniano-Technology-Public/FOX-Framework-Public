@@ -23,3 +23,4 @@ npm-debug.log*
 
 # Local FOX workspace pages (may hold task titles and decisions)
 *.local.html
+chat-pack.local/

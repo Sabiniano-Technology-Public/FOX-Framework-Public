@@ -1,0 +1,39 @@
+name: FOX scheduled report
+# Opt-in. Writes the weekly update report (and the workspace page) as a downloadable artifact.
+# Turn on by setting the repository variable FOX_SCHEDULED_REPORT to "on". Nothing is committed or sent.
+on:
+  schedule:
+    - cron: '0 13 * * 5'   # Fridays 13:00 UTC
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Report changes since (YYYY-MM-DD, default 7 days ago)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: github.event_name == 'workflow_dispatch' || vars.FOX_SCHEDULED_REPORT == 'on'
+    # Self-hosted: set repository variable FOX_RUNS_ON, e.g. ["self-hosted","linux"]. See docs/self-hosted-runner.md.
+    runs-on: ${{ fromJSON(vars.FOX_RUNS_ON || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build report and workspace page
+        env:
+          SINCE: ${{ inputs.since }}
+        run: |
+          mkdir -p out
+          if [ -n "$SINCE" ]; then ./bin/fox report update --since "$SINCE" --out out/update.md; else ./bin/fox report update --out out/update.md; fi
+          ./bin/fox report status --out out/status.md
+          ./bin/fox workspace out/workspace.html
+          cat out/update.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fox-report
+          path: out/
+          retention-days: 30
