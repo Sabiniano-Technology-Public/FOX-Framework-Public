@@ -19,6 +19,9 @@ description: Use when the person asks for a status report, update, summary for t
 4. Add the report to `reports_append` in a FOX_PATCH so it's kept with the project.
 
 ## Variants
+- "update report" or "what changed since <date>": only what finished, started, got blocked, was decided or was
+  answered since then, then what's next. Default since: the last report.
+- "Teams card": the workspace page's Reports tab copies any report as an Adaptive Card.
 - "decision log": list `lore` entries with date, decision and reason.
 - "risk report": open risks by severity, each with its closure plan and owner.
 - "roadmap": milestones with months, status and percent of tasks done.

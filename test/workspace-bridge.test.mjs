@@ -91,3 +91,28 @@ test('chat-import keeps existing skills unless --force, and rejects non-patches'
   assert.equal(chatImport(['bad.json']).ok, false);
   assert.equal(chatImport([]).ok, false);
 });
+
+test('fox report: status and update-since from the registers', async () => {
+  const { report } = await import('../scripts/report.mjs');
+  const s = report(['status']);
+  assert.match(s.report, /# Demo|# fox-test|status/);
+  const rows = fs.readFileSync('.beads/issues.jsonl', 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  for (const b of rows) b.updated = b.id === 'bd-2' ? '2030-01-05T00:00:00Z' : '2020-01-01T00:00:00Z';
+  fs.writeFileSync('.beads/issues.jsonl', rows.map((x) => JSON.stringify(x)).join('\n') + '\n');
+  const u = report(['update', '--since', '2030-01-01']).report;
+  assert.match(u.split('## Started')[0], /## Finished\n- Build/);
+  assert.doesNotMatch(u.split('## Next up')[0], /Design the form/);
+  const w = report(['update', '--out', 'reports/u.md']);
+  assert.ok(fs.existsSync(w.file));
+  assert.equal(report(['--since', 'last week']).ok, false);
+  assert.equal(report(['--out', 'x.html']).ok, false);
+});
+
+test('fox chat-pack writes instructions with every chat skill and a knowledge snapshot', async () => {
+  const { chatPack } = await import('../scripts/report.mjs');
+  const r = chatPack(['pack']);
+  assert.equal(r.ok, true);
+  const sys = fs.readFileSync('pack/CHAT_SYSTEM.md', 'utf8');
+  for (const n of ['fox-start', 'fox-team', 'fox-schedule', 'fox-collaborate', 'fox-report']) assert.match(sys, new RegExp(`name: ${n}\\n`));
+  assert.match(fs.readFileSync('pack/KNOWLEDGE_SNAPSHOT.md', 'utf8'), /## All tasks[\s\S]*bd-1 \[closed\]/);
+});

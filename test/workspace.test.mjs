@@ -118,3 +118,10 @@ test('page asks for a GitHub star and links the framework', () => {
   assert.match(html, /class="star" href="https:\/\/github\.com\/Sabiniano-Technology-Public\/FOX-Framework-Public"/);
   for (const mode of ['roundtable', 'idea', 'audit', 'schedule']) assert.match(script, new RegExp(`\\b${mode}: \\[`));
 });
+
+test('scheduled report workflow is opt-in and read-only', () => {
+  const wf = fs.readFileSync(fileURLToPath(new URL('../.github/workflows/fox-scheduled-report.yml', import.meta.url)), 'utf8');
+  assert.match(wf, /vars\.FOX_SCHEDULED_REPORT == 'on'/);
+  assert.match(wf, /permissions:\n  contents: read/);
+  assert.doesNotMatch(wf, /git push|contents: write/);
+});

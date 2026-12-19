@@ -26,8 +26,12 @@ How we work:
    milestones_upsert (id, title, start YYYY-MM, end YYYY-MM, status todo|doing|done),
    lore_append (decisions: title, decision), gaps_upsert (risks: id, severity, summary, closure_plan, status),
    questions_upsert / questions_answer, skills_upsert (name, description "Use when…", steps), reports_append (title, body),
+   schedules_upsert (id, what, mode, cadence daily|weekly|biweekly|monthly, day MO-SU, time HH:MM, owner),
    current_state, desired_state.
-8. Commands I can type any time: "check in", "status report", "plan", "review", "create a skill", "hand off", "token saver on/off".
+8. Finish every answer with "Next:" and 2-3 short follow-up prompts I could type.
+9. Commands I can type any time: "check in", "status report", "update report since <date>", "plan", "review", "risk audit",
+   "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
+   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "create a skill", "hand off", "token saver on/off".
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
@@ -43,7 +47,24 @@ Start now by asking your questions.
 | `review` | What's missing, blocked or unverified, most important first |
 | `create a skill` | A reusable skill (steps an AI follows the same way every time) from something you repeat |
 | `hand off` | A summary and a short prompt to continue in a fresh chat when this one gets long |
+| `update report since <date>` | Only what changed since then, and what's next |
+| `roundtable` | Five personas (strategy, architecture, delivery, build, review) take turns on your plan |
+| `new idea` | Follow-up questions that turn a rough idea into a proposal before any tasks |
+| `risk audit` | Missing owners, dependencies, checks and risks, with a question to close each |
+| `schedule` | A repeating rhythm of check-ins, reports and reviews |
+| `share` | A brief and steps to bring a teammate in |
 | `token saver on` | Shorter answers that only cover active work |
+
+## Work as a team
+
+Each person works in their own AI chat; the workspace page carries the project between you.
+
+1. Workspace page → **Team** → *Download copy to send* and *Copy invite message*. Send both.
+2. Your teammate opens the page, works with their own AI, pastes the FOX_PATCH back, saves and sends the page back.
+3. You use **Team → Merge a teammate's copy**. You see what changes first; the newer change wins.
+
+**Team rhythm** on the same tab turns repeating check-ins and reports into calendar events, or into prompts for AI
+apps that support scheduled tasks.
 
 ## Make it stick
 
@@ -68,6 +89,8 @@ you can also copy a ready-made prompt for any assistant, with your project attac
 
 Don't paste confidential data into a chat your organisation hasn't approved.
 
+If FOX helps you, [star it on GitHub](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public) so others can find it.
+
 ## Chat and repo together
 
 The same project can live in a repo and in chat:
@@ -77,6 +100,9 @@ The same project can live in a repo and in chat:
 | Repo | Page | `./bin/fox workspace` writes the page from your tasks, decisions, risks and skills |
 | Chat | Repo | Save the FOX_PATCH as `patch.json`, then `./bin/fox chat-import patch.json` (preview) and `--apply` |
 | Chat | Skills | `skills_upsert` lands in `.agents/skills/fox-<name>/SKILL.md` on import |
+| Repo | Report | `./bin/fox report status` or `./bin/fox report update --since 2027-01-01` |
+| Repo | Chat app | `./bin/fox chat-pack` writes `CHAT_SYSTEM.md` (instructions) and `KNOWLEDGE_SNAPSHOT.md` (knowledge) |
+| Repo | Schedule | The opt-in `FOX scheduled report` workflow builds the Friday update report as a download |
 
 Coding agents in a repo (Claude Code, Codex, Gemini CLI, Copilot, Cursor and others) read
 `AGENTS.md` instead and use the full `./bin/fox` command set.
