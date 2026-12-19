@@ -33,6 +33,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1p
 .toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel);border:1px solid var(--fox);border-radius:var(--r);padding:.6rem .9rem;max-width:420px;display:none}
 details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;font-size:.8rem}.chips button.on{border-color:var(--fox);color:var(--fox)}
 .star{border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:.15rem .6rem;text-decoration:none;font-size:.85rem}.star:hover{background:var(--amber);color:#111}
+footer#powered{text-align:center;font-size:.8rem;padding:1.5rem 1rem 2rem;border-top:1px solid var(--line);margin-top:2rem}footer#powered a{color:inherit}
 @media print{header,nav,.noprint{display:none}}
 </style>
 </head>
@@ -42,7 +43,6 @@ details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;fo
   <h1 id="title">FOX workspace</h1>
   <span id="summary" class="muted"></span>
   <span class="grow"></span>
-  <a class="muted" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="FOX framework: prompts, skills and docs">FOX framework ↗</a>
   <a class="star" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="If FOX helps you, a star helps others find it">★ Star on GitHub</a>
   <label class="row muted">Labels <select id="labels"><option value="plain">Plain</option><option value="fox">FOX</option></select></label>
   <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
@@ -52,6 +52,7 @@ details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;fo
 </header>
 <nav id="tabs" role="tablist"></nav>
 <main id="view"></main>
+<footer id="powered" class="muted">Built with the <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener">FOX Framework</a></footer>
 <div id="toast" class="toast" role="status"></div>
 
 <!-- Everything the page needs is in this block. FOX writes it with `./bin/fox workspace`; you edit it here. -->
@@ -728,7 +729,7 @@ function applyBrand() {
   const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
   if (hex(b.primary)) document.documentElement.style.setProperty("--fox", b.primary);
   if (hex(b.accent)) document.documentElement.style.setProperty("--amber", b.accent);
-  if (b.show_powered_by === false) document.querySelectorAll("header a[href^='" + REPO + "']").forEach((a) => a.remove());
+  if (b.show_powered_by === false) document.querySelectorAll("header a[href^='" + REPO + "'], footer#powered").forEach((a) => a.remove());
 }
 applyBrand();
 if (S.sealed) unlockScreen(S.sealed); else render();

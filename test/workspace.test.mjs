@@ -137,3 +137,8 @@ test('share scan flags contact details, money and keys, but not dates or ids', (
   for (const k of ['email address in tasks bd-2', 'phone number in tasks bd-2', 'money amount in tasks bd-2', 'key or token in decisions 0001', 'password in decisions 0001', 'IP address in decisions 0001'])
     assert.ok(hits.includes(k), k);
 });
+
+test('footer credits the FOX Framework with a link to the repo', () => {
+  assert.match(html, /<footer id="powered"[^>]*>Built with the <a href="https:\/\/github\.com\/Sabiniano-Technology-Public\/FOX-Framework-Public"[^>]*>FOX Framework<\/a><\/footer>/);
+  assert.doesNotMatch(html, /FOX framework ↗/);
+});
