@@ -56,6 +56,12 @@ previews status and priority changes locally. Git keeps the approved state.
 Use [guard plan and guard check](docs/workflow.md#review-one-staged-candidate)
 to compare three sandbox results with an independent expectation before review.
 
+
+**Open the plan from your README:** `./bin/fox plan` writes [`docs/plan/PLAN.md`](docs/plan/PLAN.md),
+a roadmap, dependency graph and decision log that GitHub renders even in private repositories, plus
+an interactive page and an Offidia download.
+Run CI on your own hardware: [self-hosted runners](docs/self-hosted-runner.md).
+
 ## Install
 
 ### New repository: `fox init`

@@ -1,5 +1,9 @@
 # Plan work in Offidia
 
+> **Want a link in the README?** Offidia imports local files only; it cannot open a notebook from a
+> URL. Run `./bin/fox plan` to publish `docs/plan/PLAN.md` (renders on GitHub) and an interactive
+> `docs/plan/index.html`, each with an `offidia.html` download and these import steps.
+
 Start with the [fictional project](../fox-project.html). Download the raw file.
 In [Offidia](https://cr545l.github.io/offidia/#p/p-start), enter edit mode,
 choose **Import → From offidia…** and select the file. Select **Project desk**

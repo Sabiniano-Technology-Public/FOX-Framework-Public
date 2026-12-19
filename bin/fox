@@ -134,7 +134,7 @@ async function main() {
       break;
     }
     case 'sync':
-      out(syncAll());
+      out(await syncAll());
       break;
     case 'map':
       out({ files_indexed: generateRepoMap() });
@@ -515,6 +515,12 @@ async function main() {
       if (!result.ok) process.exitCode = 1;
       break;
     }
+    case 'plan': {
+      const result = await (await import('../scripts/plan.mjs')).plan(rest);
+      out(result);
+      if (!result.ok) process.exitCode = 1;
+      break;
+    }
     case 'tdd': {
       const report = checkTdd();
       out(report);
@@ -594,6 +600,7 @@ Usage: ./bin/fox <command> [args]
   Skills       new-skill <name> | skill install <owner/repo/skill>
   Quality      contract | eval | sweep | tdd | size [--base ref] [--max-files N] [--max-lines N]
   Review       guard plan <id> <expected-sha256> | guard check <id> <pin> < report.json
+  Plan         plan [--check] — docs/plan/PLAN.md (Mermaid), index.html, offidia.html
   Offidia      notebook export <new.html> [--details] [--doc file.md] | notebook review <saved.html>
   Evidence     source add|list|precedence | discrepancy add|resolve|list
   Risk         gap add|resolve|list
