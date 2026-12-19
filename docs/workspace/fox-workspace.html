@@ -32,6 +32,7 @@ main{padding:1rem;max-width:1200px;margin:auto}.muted{color:var(--muted)}.row{di
 table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid var(--line);padding:.3rem .4rem;vertical-align:top}
 .toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel);border:1px solid var(--fox);border-radius:var(--r);padding:.6rem .9rem;max-width:420px;display:none}
 details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;font-size:.8rem}.chips button.on{border-color:var(--fox);color:var(--fox)}
+.star{border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:.15rem .6rem;text-decoration:none;font-size:.85rem}.star:hover{background:var(--amber);color:#111}
 @media print{header,nav,.noprint{display:none}}
 </style>
 </head>
@@ -42,6 +43,7 @@ details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;fo
   <span id="summary" class="muted"></span>
   <span class="grow"></span>
   <a class="muted" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="FOX framework: prompts, skills and docs">FOX framework ↗</a>
+  <a class="star" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="If FOX helps you, a star helps others find it">★ Star on GitHub</a>
   <label class="row muted">Labels <select id="labels"><option value="plain">Plain</option><option value="fox">FOX</option></select></label>
   <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
   <button id="download" title="Download this workspace as one HTML file">Download</button>
@@ -73,12 +75,15 @@ details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;fo
  "gaps":[{"id":"G-01","severity":"medium","summary":"Nobody owns requests outside office hours.","closure_plan":"Decide an on-call owner before rollout.","status":"open"}],
  "questions":[{"id":"Q-1","q":"Should customers see each other's requests?","asked_by":"Security","options":["No","Same company only","Yes"],"a":""}],
  "personas":[
-  {"id":"lead","name":"Strategic lead","focus":"Goals, priorities and trade-offs. Asks what success looks like and what to stop doing."},
-  {"id":"tech","name":"Technical lead","focus":"Architecture, risk and the simplest thing that works. Challenges new dependencies."},
-  {"id":"pm","name":"Project manager","focus":"Scope, owners, dates and dependencies. Breaks work into small tasks."},
-  {"id":"qa","name":"Reviewer","focus":"Acceptance checks, evidence and what could fail. Never approves its own work."}],
+  {"id":"lead","name":"Strategic lead","focus":"Product owner. Goals, scope, priorities and what to cut. Asks what success looks like before approving work."},
+  {"id":"tech","name":"Architect","focus":"Design, boundaries, data and security risks, and the simplest thing that works. Records decisions and challenges new dependencies."},
+  {"id":"pm","name":"Project manager","focus":"Order of work, owners, dates, dependencies and an acceptance check for every task."},
+  {"id":"eng","name":"Engineer","focus":"Builds the smallest working version, says exactly what was tested and what was not."},
+  {"id":"qa","name":"Reviewer","focus":"Acceptance checks, evidence and what could fail. Never approves its own work. Suggests one improvement to how the team works."}],
  "skills":[{"name":"weekly-report","description":"Use when it is Friday and the team needs a status update.","steps":["Generate the status report from the Reports tab.","Add one line on what needs a decision.","Send it to the project owner."]}],
  "reports":[],
+ "team":[],
+ "schedules":[{"id":"S-1","what":"Weekly check-in","mode":"checkin","cadence":"weekly","day":"MO","time":"09:00","owner":""},{"id":"S-2","what":"Friday update report","mode":"report","cadence":"weekly","day":"FR","time":"15:00","owner":""}],
  "checkins":[]}
 </script>
 <script>
@@ -100,13 +105,15 @@ const LABELS = {
   fox: {beads: "Beads", bead: "Bead", scouts: "Scouts", lore: "Lore", gaps: "Gaps", questions: "Scent trails", milestones: "Milestones", den: "The Den"},
   plain: {beads: "Tasks", bead: "Task", scouts: "Proposals", lore: "Decisions", gaps: "Risks", questions: "Open questions", milestones: "Milestones", den: "Rules"},
 };
+const today = () => new Date().toISOString().slice(0, 10);
+const REPO = "https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public";
 const L = (k) => LABELS[S.ui?.labels ?? "plain"][k] ?? k;
 const GROUP = {open: "todo", ready: "todo", planned: "todo", in_progress: "doing", in_review: "doing", blocked: "stuck", hold: "stuck", closed: "done"};
 const COLS = [["todo", "To do"], ["doing", "In progress"], ["stuck", "Blocked"], ["done", "Done"]];
 const NEXT = {todo: "in_progress", doing: "closed", stuck: "in_progress", done: "open"};
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 3500); }
-function touch() { S.project.updated = new Date().toISOString().slice(0, 10); dirty = true; $("saved").textContent = "Unsaved changes"; try { localStorage.setItem("fox-workspace-draft:" + S.project.name, JSON.stringify(S)); } catch {} render(); }
+function touch() { S.project.updated = new Date().toISOString().slice(0, 10); if (me()) S.project.updated_by = me(); dirty = true; $("saved").textContent = "Unsaved changes"; try { localStorage.setItem("fox-workspace-draft:" + S.project.name, JSON.stringify(S)); } catch {} render(); }
 function serialize() { const json = JSON.stringify(S, null, 1).replaceAll("<", "\\u003c"); return TEMPLATE.replace(STATE_TAG, (_, a, b) => a + "\n" + json + "\n" + b); }
 function fileName() { return (S.project.name || "fox-workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; }
 function download() { const a = el("a", {href: URL.createObjectURL(new Blob([serialize()], {type: "text/html"})), download: fileName()}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); dirty = false; $("saved").textContent = "Downloaded"; }
@@ -208,7 +215,7 @@ function roadmap() {
   }
   const f = el("form", {class: "row noprint", onsubmit: (e) => {
     e.preventDefault(); const d = new FormData(f); const id = "M" + (S.milestones.length + 1);
-    S.milestones.push({id, title: d.get("t"), start: d.get("s"), end: d.get("e") || d.get("s"), status: "todo"}); touch();
+    S.milestones.push({id, title: d.get("t"), start: d.get("s"), end: d.get("e") || d.get("s"), status: "todo", updated: today()}); touch();
   }}, el("input", {name: "t", type: "text", placeholder: "New milestone", required: true}), el("input", {name: "s", type: "month", required: true}), el("input", {name: "e", type: "month"}), el("button", {}, "Add"));
   return el("div", {}, el("div", {class: "card timeline"}, grid), f);
 }
@@ -220,11 +227,11 @@ function board() {
       el("div", {}, el("b", {}, b.title)),
       el("div", {class: "muted"}, [b.id, b.owner, S.milestones.find((m) => m.id === b.milestone)?.title, b.deps?.length ? "needs " + b.deps.join(", ") : ""].filter(Boolean).join(" · ")),
       el("div", {class: "row noprint"}, el("span", {class: "pill " + (b.priority === "high" ? "high" : b.priority === "low" ? "low" : "medium")}, b.priority || "normal"),
-        el("button", {onclick: () => { b.status = NEXT[g]; touch(); }}, g === "done" ? "Reopen" : g === "doing" ? "Mark done" : "Start"))))));
+        el("button", {onclick: () => { b.status = NEXT[g]; b.updated = today(); touch(); }}, g === "done" ? "Reopen" : g === "doing" ? "Mark done" : "Start"))))));
   }
   const f = el("form", {class: "row noprint", onsubmit: (e) => {
     e.preventDefault(); const d = new FormData(f);
-    S.beads.push({id: "bd-" + Date.now().toString(36), title: d.get("t"), status: "open", priority: d.get("p"), milestone: d.get("m"), owner: d.get("o"), deps: []}); touch();
+    S.beads.push({id: "bd-" + Date.now().toString(36), title: d.get("t"), status: "open", priority: d.get("p"), milestone: d.get("m"), owner: d.get("o"), deps: [], created: today(), updated: today()}); touch();
   }}, el("input", {name: "t", type: "text", placeholder: "New " + L("bead").toLowerCase(), required: true}),
     el("select", {name: "p"}, ...["normal", "high", "low"].map((p) => el("option", {}, p))),
     el("select", {name: "m"}, el("option", {value: ""}, "No milestone"), ...S.milestones.map((m) => el("option", {value: m.id}, m.title))),
@@ -245,7 +252,7 @@ function decisions() {
 function risks() {
   const f = el("form", {class: "row noprint", onsubmit: (e) => {
     e.preventDefault(); const d = new FormData(f);
-    S.gaps.push({id: "G-" + String(S.gaps.length + 1).padStart(2, "0"), severity: d.get("s"), summary: d.get("t"), closure_plan: d.get("c"), status: "open"}); touch();
+    S.gaps.push({id: "G-" + String(S.gaps.length + 1).padStart(2, "0"), severity: d.get("s"), summary: d.get("t"), closure_plan: d.get("c"), status: "open", created: today(), updated: today()}); touch();
   }}, el("input", {name: "t", type: "text", placeholder: "Risk or unverified assumption", required: true}),
     el("select", {name: "s"}, ...["medium", "high", "low"].map((s) => el("option", {}, s))), el("input", {name: "c", type: "text", placeholder: "How to close it"}), el("button", {}, "Add"));
   return el("div", {}, table(S.gaps.map((g) => ({...g, severity: el("span", {class: g.severity}, g.severity)})), [["id", "#"], ["severity", "Severity"], ["summary", "Risk"], ["closure_plan", "How to close"], ["status", "Status"]]), f);
@@ -253,13 +260,13 @@ function risks() {
 function questions() {
   const list = S.questions.map((q) => {
     const t = el("textarea", {"aria-label": q.q}); t.value = q.a || "";
-    t.addEventListener("change", () => { q.a = t.value; touch(); });
+    t.addEventListener("change", () => { q.a = t.value; q.updated = today(); touch(); });
     return el("div", {class: "card"}, el("b", {}, q.q), el("div", {class: "muted"}, q.asked_by ? "Asked by " + q.asked_by : ""),
-      el("div", {class: "chips noprint"}, ...(q.options || []).map((o) => el("button", {class: q.a === o ? "on" : "", onclick: () => { q.a = o; touch(); }}, o))), t);
+      el("div", {class: "chips noprint"}, ...(q.options || []).map((o) => el("button", {class: q.a === o ? "on" : "", onclick: () => { q.a = o; q.updated = today(); touch(); }}, o))), t);
   });
   const f = el("form", {class: "row noprint", onsubmit: (e) => {
     e.preventDefault(); const d = new FormData(f);
-    S.questions.push({id: "Q-" + (S.questions.length + 1), q: d.get("q"), asked_by: "", options: [], a: ""}); touch();
+    S.questions.push({id: "Q-" + (S.questions.length + 1), q: d.get("q"), asked_by: "", options: [], a: "", created: today()}); touch();
   }}, el("input", {name: "q", type: "text", placeholder: "New question", required: true, style: "flex:1"}), el("button", {}, "Add"));
   const onboard = el("button", {class: "noprint", onclick: () => {
     for (const q of ONBOARDING) if (!S.questions.some((x) => x.id === q.id)) S.questions.push({...q, a: ""});
@@ -283,6 +290,10 @@ const MODES = {
   plan: ["Plan the work", "Turn the goal and answers into milestones and small tasks with owners and dependencies. Flag the riskiest assumption as a risk."],
   checkin: ["Check in", "Run a check-in: ask what changed since the last check-in, what is blocked and what needs a decision. Update tasks, risks and questions from my answers."],
   report: ["Write a report", "Write a status report for the project owner: headline (on track / at risk / off track and why), done, in progress, blocked, next, decisions needed, top risks. Under 200 words. Put it in reports_append too."],
+  roundtable: ["Team roundtable", "Run a roundtable. Each persona answers in turn and builds on the one before: Strategic lead (goal, scope, what to cut) → Architect (design, risks, one decision) → Project manager (tasks in order, owners, acceptance checks) → Engineer (smallest build, what to test) → Reviewer (what could fail, what is unverified, one improvement to how we work). At most 5 lines each. Then give the combined result and one FOX_PATCH."],
+  idea: ["New idea", "I have a new idea (in my note, or ask me for it). Ask 3-5 follow-up questions to turn it into a proposal: the problem, who it is for, the smallest useful version, how we will know it worked, and the risks. Don't create tasks until I answer."],
+  audit: ["Risk audit", "Audit the plan for missing dependencies, tasks with no owner, vague acceptance checks and risks with no way to close them. List the gaps, most important first, and ask a follow-up question to close each one."],
+  schedule: ["Set a rhythm", "Help me set a working rhythm: which check-ins, reports and reviews should repeat, how often, on which day and who owns each. Return them in schedules_upsert."],
   review: ["Review", "Review the tasks, risks and decisions. List what is missing, blocked or unverified, most important first."],
   skill: ["Create a skill", "Help me turn something I repeat into a FOX skill. Ask what triggers it, the steps, what good output looks like and one example. Return it in skills_upsert: name in lowercase-with-hyphens, a description starting 'Use when', and 3-7 steps."],
   handoff: ["Hand off", "Compress this conversation into a handoff: record decisions in lore_append, answer closed questions, and write a short prompt I can paste to start a fresh chat."],
@@ -296,12 +307,14 @@ Rules:
 4. Never invent facts, names, dates or numbers. Mark guesses as guesses.
 5. A task is done only with evidence. The person who did the work does not approve it.
 6. End every answer that changes the plan with one fenced JSON block labelled FOX_PATCH (format below). Change only what you discussed.
+7. Finish with "Next:" and 2-3 short follow-up prompts I could type, most useful first.
+8. If I ask for a roundtable, answer as each persona in turn (Strategic lead, Architect, Project manager, Engineer, Reviewer), each building on the last.
 FOX_PATCH format (all keys optional):
 {"beads_upsert":[{"id":"bd-…","title":"","status":"open|in_progress|blocked|closed","priority":"high|normal|low","milestone":"M1","owner":"","deps":[]}],
  "milestones_upsert":[{"id":"M1","title":"","start":"YYYY-MM","end":"YYYY-MM","status":"todo|doing|done"}],
  "lore_append":[{"title":"","decision":""}], "gaps_upsert":[{"id":"G-01","severity":"high|medium|low","summary":"","closure_plan":"","status":"open|closed"}],
  "questions_upsert":[{"id":"Q-1","q":"","asked_by":"","options":[]}], "questions_answer":[{"id":"Q-1","a":""}],
- "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "reports_append":[{"title":"","body":"markdown"}],
+ "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "schedules_upsert":[{"id":"S-1","what":"","mode":"checkin|report|review|roundtable","cadence":"daily|weekly|biweekly|monthly","day":"MO|TU|WE|TH|FR","time":"09:00","owner":""}], "reports_append":[{"title":"","body":"markdown"}],
  "current_state":"", "desired_state":""}`;
 function slimState() {
   const active = new Set(["todo", "doing", "stuck"]);
@@ -309,10 +322,12 @@ function slimState() {
     beads: S.beads.filter((b) => active.has(GROUP[b.status])).map(({id, title, status, milestone, owner, deps}) => ({id, title, status, milestone, owner, deps})),
     gaps: S.gaps.filter((g) => g.status !== "closed"), questions: S.questions.filter((q) => !q.a), lore: S.lore.slice(-3).map(({id, title}) => ({id, title})), skills: (S.skills || []).map((k) => k.name)};
 }
-function buildPrompt(mode, persona, saver) {
+function buildPrompt(mode, persona, saver, note = "") {
   const p = S.personas.find((x) => x.id === persona);
   const state = saver ? slimState() : S;
   return [RULES, p ? `\nAct as the ${p.name}. ${p.focus}` : "", `\nTask: ${MODES[mode][1]}`,
+    mode === "roundtable" ? "\nPersonas: " + S.personas.map((x) => `${x.name}: ${x.focus}`).join(" | ") : "",
+    note ? `\nMy note: ${note}` : "",
     saver ? "\nToken saver: only active work is included below. Answer in under 150 words plus the FOX_PATCH." : "",
     `\nProject state (${saver ? "active items" : "full"}):\n\`\`\`json\n${JSON.stringify(state)}\n\`\`\``].join("\n");
 }
@@ -327,7 +342,8 @@ function chat() {
   const persona = el("select", {}, el("option", {value: ""}, "No persona"), ...S.personas.map((p) => el("option", {value: p.id}, p.name)));
   const saver = el("input", {type: "checkbox", checked: S.ui?.tokenSaver ?? true});
   saver.addEventListener("change", () => { (S.ui ??= {}).tokenSaver = saver.checked; });
-  const go = (url) => { copyText(buildPrompt(mode.value, persona.value, saver.checked), "Prompt copied. Paste it into the chat that just opened."); if (url) window.open(url, "_blank", "noopener"); };
+  const note = el("textarea", {placeholder: "What's on your mind? (optional: an idea, an update, a question)", style: "min-height:3rem;margin-top:.5rem"});
+  const go = (url) => { copyText(buildPrompt(mode.value, persona.value, saver.checked, note.value.trim()), "Prompt copied. Paste it into the chat that just opened."); if (url) window.open(url, "_blank", "noopener"); };
   const patch = el("textarea", {placeholder: "Paste the FOX_PATCH JSON (or the whole answer) from your chat here", style: "min-height:8rem"});
   const preview = el("div", {class: "muted"});
   let pending = null;
@@ -337,9 +353,10 @@ function chat() {
   }}, "Preview changes");
   const apply = el("button", {class: "primary", disabled: true, onclick: () => { applyPatch(pending); patch.value = ""; preview.textContent = ""; apply.disabled = true; toast("Changes applied. Save to keep them."); }}, "Apply");
   return el("div", {},
-    el("div", {class: "card"}, el("h3", {}, "1. Ask"), el("div", {class: "row"}, el("label", {}, "Mode ", mode), el("label", {}, "Persona ", persona), el("label", {class: "row"}, saver, "Token saver (active items only)")),
+    el("div", {class: "card"}, el("h3", {}, "1. Ask"), el("div", {class: "row"}, el("label", {}, "Mode ", mode), el("label", {}, "Persona ", persona), el("label", {class: "row"}, saver, "Token saver (active items only)")), note,
       el("div", {class: "row", style: "margin-top:.5rem"}, ...CHATS.map(([n, u]) => el("button", {class: "primary", onclick: () => go(u)}, "Open " + n)), el("button", {onclick: () => go(null)}, "Copy prompt only")),
-      el("p", {class: "muted"}, "The prompt and your project are copied to the clipboard; nothing is sent anywhere until you paste it. Don't paste confidential client data into a chat your organisation hasn't approved.")),
+      el("p", {class: "muted"}, "The prompt and your project are copied to the clipboard; nothing is sent anywhere until you paste it. Don't paste confidential client data into a chat your organisation hasn't approved."),
+      el("p", {class: "muted"}, "Like FOX? ", el("a", {href: REPO, target: "_blank", rel: "noopener"}, "Star it on GitHub"), " so others can find it.")),
     el("div", {class: "card"}, el("h3", {}, "2. Bring the answer back"), patch, el("div", {class: "row"}, check, apply), preview));
 }
 
@@ -350,7 +367,7 @@ function parsePatch(text) {
   const raw = (fenced ? fenced[1] : text).trim();
   const start = raw.indexOf("{"); if (start < 0) throw new Error("no JSON object found");
   const p = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1));
-  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append"];
+  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append", "schedules_upsert"];
   for (const k of lists) if (p[k] !== undefined && !Array.isArray(p[k])) throw new Error(k + " must be a list");
   if (![...lists, "current_state", "desired_state"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
   return p;
@@ -358,14 +375,16 @@ function parsePatch(text) {
 function describe(p) {
   const n = (k) => (p[k] || []).length;
   return [`${n("beads_upsert")} ${L("beads").toLowerCase()}`, `${n("milestones_upsert")} milestones`, `${n("lore_append")} ${L("lore").toLowerCase()}`,
-    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`,
+    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`, `${n("schedules_upsert")} schedules`,
     p.current_state ? "current state" : "", p.desired_state ? "desired state" : ""].filter((x) => x && !x.startsWith("0 ")).join(" · ") || "nothing to change";
 }
 function upsert(list, items, clean) {
   for (const raw of items || []) {
     const x = clean(raw); if (!x.id) continue;
     const i = list.findIndex((y) => y.id === x.id);
-    if (i >= 0) list[i] = {...list[i], ...Object.fromEntries(Object.entries(x).filter(([, v]) => v !== "" && v != null))}; else list.push(x);
+    if (i < 0) { list.push({...x, created: today(), updated: today()}); continue; }
+    const next = {...list[i], ...Object.fromEntries(Object.entries(x).filter(([, v]) => v !== "" && v != null))};
+    if (JSON.stringify(next) !== JSON.stringify(list[i])) list[i] = {...next, updated: today()};
   }
 }
 function applyPatch(p) {
@@ -377,9 +396,10 @@ function applyPatch(p) {
   upsert(S.gaps, p.gaps_upsert, (g) => ({id: TEXT(g.id, 40), severity: ["high", "medium", "low"].includes(g.severity) ? g.severity : "medium",
     summary: TEXT(g.summary), closure_plan: TEXT(g.closure_plan), status: g.status === "closed" ? "closed" : "open"}));
   upsert(S.questions, p.questions_upsert, (q) => ({id: TEXT(q.id, 40), q: TEXT(q.q), asked_by: TEXT(q.asked_by, 80), options: Array.isArray(q.options) ? q.options.map((o) => TEXT(o, 60)).slice(0, 6) : [], a: ""}));
-  for (const a of p.questions_answer || []) { const q = S.questions.find((x) => x.id === a.id); if (q) q.a = TEXT(a.a, 2000); }
+  for (const a of p.questions_answer || []) { const q = S.questions.find((x) => x.id === a.id); if (q) { q.a = TEXT(a.a, 2000); q.updated = today(); } }
   for (const d of p.lore_append || []) if (TEXT(d.title)) S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: TEXT(d.title, 200), decision: TEXT(d.decision, 2000), date: new Date().toISOString().slice(0, 10)});
-  S.skills ??= []; S.reports ??= [];
+  S.skills ??= []; S.reports ??= []; S.schedules ??= [];
+  upsert(S.schedules, p.schedules_upsert, cleanSchedule);
   for (const k of p.skills_upsert || []) {
     const name = TEXT(k.name, 40).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, ""); if (!name) continue;
     const skill = {name, description: TEXT(k.description, 300), steps: Array.isArray(k.steps) ? k.steps.map((x) => TEXT(x, 400)).filter(Boolean).slice(0, 15) : []};
@@ -407,15 +427,50 @@ function statusReport() {
     "## Decisions needed", list(S.questions.filter((q) => !q.a), (q) => q.q), "", "## Recent decisions", list(S.lore.slice(-3), (d) => `${d.title}: ${d.decision}`)].join("\n");
 }
 function downloadText(text, name, type = "text/markdown") { const a = el("a", {href: URL.createObjectURL(new Blob([text], {type})), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+// "What changed since…" built from the dates the page stamps on every change.
+function updateReport(since) {
+  const after = (x) => (x.updated || x.created || x.date || "") >= since;
+  const who = (b) => b.title + (b.owner ? ` (${b.owner})` : "");
+  const list = (xs, f) => xs.length ? xs.map((x) => "- " + f(x)).join("\n") : "- none";
+  const changed = S.beads.filter(after);
+  return [`# ${S.project.name}: update since ${since}`, "",
+    "## Finished", list(changed.filter((b) => GROUP[b.status] === "done"), who), "",
+    "## Started or moved", list(changed.filter((b) => GROUP[b.status] === "doing"), who), "",
+    "## Newly blocked", list(changed.filter((b) => GROUP[b.status] === "stuck"), who), "",
+    "## New tasks", list(S.beads.filter((b) => (b.created || "") >= since), who), "",
+    "## Decisions made", list(S.lore.filter((d) => (d.date || "") >= since), (d) => `${d.title}: ${d.decision}`), "",
+    "## Risks opened or closed", list(S.gaps.filter(after), (g) => `[${g.status}] ${g.summary}`), "",
+    "## Questions answered", list(S.questions.filter((q) => q.a && after(q)), (q) => `${q.q} → ${q.a}`), "",
+    "## Next up", list(readyBeads().slice(0, 5), who), "",
+    "## Needs a decision", list(S.questions.filter((q) => !q.a), (q) => q.q)].join("\n");
+}
+// Teams: paste into a Teams "Post card" workflow (Power Automate) or any tool that accepts Adaptive Card JSON.
+function adaptiveCard(md) {
+  const [title, ...rest] = md.split("\n");
+  const text = rest.join("\n").replace(/^## (.+)$/gm, "**$1**").trim().slice(0, 9000);
+  return JSON.stringify({type: "AdaptiveCard", $schema: "http://adaptivecards.io/schemas/adaptive-card.json", version: "1.4",
+    body: [{type: "TextBlock", text: title.replace(/^# /, ""), weight: "Bolder", size: "Medium", wrap: true}, {type: "TextBlock", text, wrap: true}],
+    actions: [{type: "Action.OpenUrl", title: "About FOX", url: REPO}]}, null, 2);
+}
 function reports() {
-  const out = el("textarea", {style: "min-height:16rem;font-family:ui-monospace,monospace"}); out.value = statusReport();
+  const last = (S.reports || []).map((r) => r.date).sort().at(-1);
+  const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const since = el("input", {type: "date", value: S.ui?.reportSince || last || week});
+  const kind = el("select", {}, el("option", {value: "status"}, "Status report"), el("option", {value: "update"}, "Update report (what changed since)"));
+  kind.value = S.ui?.reportKind || "status";
+  const out = el("textarea", {style: "min-height:16rem;font-family:ui-monospace,monospace"});
+  const build = () => { out.value = kind.value === "update" ? updateReport(since.value) : statusReport(); since.disabled = kind.value !== "update"; };
+  kind.addEventListener("change", () => { (S.ui ??= {}).reportKind = kind.value; build(); });
+  since.addEventListener("change", () => { (S.ui ??= {}).reportSince = since.value; build(); });
+  build();
   const saved = (S.reports || []).slice().reverse().map((r) => el("details", {class: "card"}, el("summary", {}, `${r.date} · ${r.title}`),
     el("pre", {style: "white-space:pre-wrap"}, r.body), el("button", {onclick: () => copyText(r.body, "Report copied.")}, "Copy")));
   return el("div", {},
-    el("div", {class: "card"}, el("h3", {}, "Status report (built from this workspace)"), out,
+    el("div", {class: "card"}, el("div", {class: "row"}, kind, el("label", {}, "since ", since), el("button", {onclick: build}, "Generate")), out,
       el("div", {class: "row noprint"}, el("button", {class: "primary", onclick: () => copyText(out.value, "Report copied. Paste it into email, Teams, Slack or a doc.")}, "Copy"),
-        el("button", {onclick: () => downloadText(out.value, fileName().replace(/\.html$/, "-status.md"))}, "Download .md"),
-        el("button", {onclick: () => { (S.reports ??= []).push({title: "Status report", body: out.value, date: new Date().toISOString().slice(0, 10)}); touch(); }}, "Keep in workspace"),
+        el("button", {onclick: () => downloadText(out.value, fileName().replace(/\.html$/, `-${kind.value}-${today()}.md`))}, "Download .md"),
+        el("button", {onclick: () => copyText(adaptiveCard(out.value), "Teams card JSON copied. Use it in a Teams 'post card' workflow.")}, "Copy as Teams card"),
+        el("button", {onclick: () => { (S.reports ??= []).push({title: kind.value === "update" ? `Update since ${since.value}` : "Status report", body: out.value, date: today()}); touch(); }}, "Keep in workspace"),
         el("button", {onclick: () => { (S.ui ??= {}).chatMode = "report"; tab = "chat"; render(); }}, "Have an AI write it"))),
     el("h3", {}, "Saved reports"), saved.length ? saved : el("p", {class: "muted"}, "None yet."));
 }
@@ -443,6 +498,126 @@ function skills() {
     el("div", {class: "grid"}, ...cards), f);
 }
 
+// ───────────────────────── team ─────────────────────────
+// Your name stays in this browser only; it is stamped on what you save so teammates see who changed what.
+function me() { try { return localStorage.getItem("fox-me") || ""; } catch { return ""; } }
+function invite(name) {
+  return `Hi ${name || "there"}, I'm tracking "${S.project.name}" with FOX, a free framework for planning and reporting with any AI chat: ${REPO}
+(If it's useful, a star on GitHub helps others find it.)
+
+1. Open the attached file, ${fileName()}, in Chrome or Edge. It's one file: nothing to install, no account.
+2. On the Tasks tab, pick up your tasks. Or go to Chat, choose a mode (Check in, New idea, Team roundtable...) and click Open Claude, ChatGPT, Gemini or Copilot. Your AI gets the project and the FOX rules.
+3. Paste the AI's FOX_PATCH back into Chat → "Bring the answer back", click Save, and send the file back to me. I'll merge it with Team → Merge a teammate's copy.`;
+}
+function stateFromHtml(text) {
+  const m = text.match(/<script id="fox-state" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) return null;
+  const st = JSON.parse(m[1]);
+  if (st.sealed) throw new Error("that copy is sealed: open it, enter the passphrase, then Download an unsealed copy and merge that");
+  if (st.format !== "fox-workspace") throw new Error("not a FOX workspace");
+  return st;
+}
+// Theirs wins when it is newer or only they have it; yours is kept when yours changed more recently.
+function diffState(t) {
+  const plan = {adds: [], changes: [], kept: 0, apply: []};
+  const strip = ({updated, created, ...x}) => JSON.stringify(x);
+  for (const [key, label, idk = "id"] of [["beads", "task"], ["milestones", "milestone"], ["gaps", "risk"], ["questions", "question"], ["schedules", "schedule"], ["skills", "skill", "name"]]) {
+    for (const x of t[key] || []) {
+      const mine = (S[key] || []).find((y) => y[idk] === x[idk]);
+      const name = x.title || x.summary || x.q || x.what || x.name || x[idk];
+      if (!mine) { plan.adds.push(`${label}: ${name}`); plan.apply.push([key, x, idk]); }
+      else if (strip(mine) !== strip(x)) {
+        if ((x.updated || "") >= (mine.updated || "")) { plan.changes.push(`${label}: ${name}`); plan.apply.push([key, x, idk]); } else plan.kept++;
+      }
+    }
+  }
+  for (const d of t.lore || []) if (!S.lore.some((y) => y.title === d.title)) { plan.adds.push(`decision: ${d.title}`); plan.apply.push(["lore", d, null]); }
+  for (const r of t.reports || []) if (!(S.reports || []).some((y) => y.title === r.title && y.date === r.date)) { plan.adds.push(`report: ${r.title}`); plan.apply.push(["reports", r, null]); }
+  return plan;
+}
+function mergeState(t, plan) {
+  for (const [key, x, idk] of plan.apply) {
+    S[key] ??= [];
+    if (!idk) { S[key].push(key === "lore" ? {...x, id: String(S.lore.length + 1).padStart(4, "0")} : x); continue; }
+    const i = S[key].findIndex((y) => y[idk] === x[idk]);
+    if (i >= 0) S[key][i] = x; else S[key].push(x);
+  }
+  S.checkins.push({at: new Date().toISOString(), note: `Merged a copy from ${t.project?.updated_by || "a teammate"}: ${plan.adds.length} new, ${plan.changes.length} changed, ${plan.kept} kept as yours`});
+  touch();
+}
+const DAYS = {MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6, SU: 0};
+function cleanSchedule(x) {
+  return {id: TEXT(x.id, 40) || "S-" + Date.now().toString(36), what: TEXT(x.what, 200), mode: MODES[x.mode] ? x.mode : "checkin",
+    cadence: ["daily", "weekly", "biweekly", "monthly"].includes(x.cadence) ? x.cadence : "weekly", day: DAYS[x.day] !== undefined ? x.day : "MO",
+    time: /^\d{2}:\d{2}$/.test(x.time || "") ? x.time : "09:00", owner: TEXT(x.owner, 80)};
+}
+// A recurring calendar event (Outlook, Google, Apple) that reminds the owner and carries the steps.
+function ics(k) {
+  const d = new Date(); const [h, m] = k.time.split(":").map(Number);
+  if (k.cadence !== "daily") while (d.getDay() !== DAYS[k.day]) d.setDate(d.getDate() + 1);
+  const pad = (n) => String(n).padStart(2, "0");
+  const start = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h)}${pad(m)}00`;
+  const rule = {daily: "FREQ=DAILY", weekly: `FREQ=WEEKLY;BYDAY=${k.day}`, biweekly: `FREQ=WEEKLY;INTERVAL=2;BYDAY=${k.day}`, monthly: "FREQ=MONTHLY"}[k.cadence];
+  const esc = (x) => x.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+  const desc = `Open your FOX workspace (${fileName()}), go to Chat, choose "${MODES[k.mode][0]}" and click Open for your AI app. Paste the FOX_PATCH back and Save.\nFramework: ${REPO}`;
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FOX//workspace//EN", "BEGIN:VEVENT", `UID:${k.id}-${Date.now()}@fox-workspace`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, `DTSTART:${start}`, "DURATION:PT20M", `RRULE:${rule}`,
+    `SUMMARY:${esc("FOX: " + (k.what || MODES[k.mode][0]) + " · " + S.project.name)}`, `DESCRIPTION:${esc(desc)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
+function schedulePrompt(k) {
+  return `Set this up as a recurring scheduled task if your app supports one (otherwise I'll run it myself): ${k.cadence} on ${k.day} at ${k.time}${k.owner ? ", owner " + k.owner : ""}.
+Each time: ${MODES[k.mode][1]}
+Use the FOX framework rules (${REPO}/blob/main/chat/START.md). If the project state below is more than a week old, ask me to paste a fresh prompt from my FOX workspace first.
+
+${buildPrompt(k.mode, "", true)}`;
+}
+function team() {
+  S.team ??= []; S.schedules ??= [];
+  const name = el("input", {type: "text", value: me(), placeholder: "Your name"});
+  name.addEventListener("change", () => { try { localStorage.setItem("fox-me", name.value.trim()); } catch {} toast("Saved in this browser."); });
+  const mate = el("select", {}, el("option", {value: ""}, "Choose a teammate"), ...S.team.map((t) => el("option", {}, t.name)));
+  const addMate = el("form", {class: "row", onsubmit: (e) => { e.preventDefault(); const d = new FormData(addMate); S.team.push({name: d.get("n"), role: d.get("r")}); touch(); }},
+    el("input", {name: "n", type: "text", placeholder: "Teammate name", required: true}), el("input", {name: "r", type: "text", placeholder: "Role (optional)"}), el("button", {}, "Add"));
+  const preview = el("div", {class: "muted"}); let pending = null;
+  const doMerge = el("button", {class: "primary", disabled: true, onclick: () => { mergeState(pending.t, pending.plan); pending = null; doMerge.disabled = true; toast("Merged. Save to keep it."); }}, "Merge");
+  const pick = el("input", {type: "file", accept: ".html,.htm,.json,.md,.txt"});
+  pick.addEventListener("change", async () => {
+    const text = await pick.files[0].text();
+    try {
+      const t = stateFromHtml(text);
+      if (!t) { applyPatch(parsePatch(text)); preview.textContent = "That was a FOX_PATCH; it has been applied."; return; }
+      const plan = diffState(t); pending = {t, plan}; doMerge.disabled = !plan.apply.length;
+      preview.textContent = plan.apply.length ? `From ${t.project?.updated_by || pick.files[0].name}: ${[...plan.adds, ...plan.changes.map((c) => "changed " + c)].join(" · ")}${plan.kept ? ` · ${plan.kept} kept as yours (yours is newer)` : ""}` : "Nothing new in that copy.";
+    } catch (e) { preview.textContent = "Not merged: " + e.message; }
+  });
+  const sched = el("form", {class: "row", onsubmit: (e) => { e.preventDefault(); const d = new FormData(sched);
+    S.schedules.push(cleanSchedule({id: "S-" + (S.schedules.length + 1), what: d.get("w"), mode: d.get("m"), cadence: d.get("c"), day: d.get("d"), time: d.get("t"), owner: d.get("o")})); touch(); }},
+    el("input", {name: "w", type: "text", placeholder: "What (e.g. Friday report)", required: true}),
+    el("select", {name: "m"}, ...["checkin", "report", "review", "roundtable", "audit"].map((m) => el("option", {value: m}, MODES[m][0]))),
+    el("select", {name: "c"}, ...["weekly", "biweekly", "daily", "monthly"].map((c) => el("option", {}, c))),
+    el("select", {name: "d"}, ...Object.keys(DAYS).map((x) => el("option", {}, x))), el("input", {name: "t", type: "time", value: "09:00"}),
+    el("input", {name: "o", type: "text", placeholder: "Owner"}), el("button", {}, "Add"));
+  return el("div", {},
+    el("div", {class: "card"}, el("h3", {}, "You and your team"), el("div", {class: "row"}, el("label", {}, "Your name ", name)),
+      el("p", {class: "muted"}, S.team.map((t) => t.name + (t.role ? ` (${t.role})` : "")).join(", ") || "No teammates yet."), addMate),
+    el("div", {class: "card"}, el("h3", {}, "Share with a teammate"),
+      el("p", {class: "muted"}, "Send them this page and a short message. They work in their own AI chat, then send the page back for you to merge."),
+      el("div", {class: "row"}, mate,
+        el("button", {class: "primary", onclick: () => { S.checkins.push({at: new Date().toISOString(), note: "Shared a copy" + (mate.value ? " with " + mate.value : "")}); download(); }}, "Download copy to send"),
+        el("button", {onclick: () => copyText(invite(mate.value), "Invite message copied. Attach the downloaded page and send.")}, "Copy invite message"),
+        el("button", {onclick: seal}, "Sealed copy (passphrase)"))),
+    el("div", {class: "card"}, el("h3", {}, "Merge a teammate's copy"),
+      el("p", {class: "muted"}, "Choose the page they sent back (or a saved FOX_PATCH). You see what will change before anything is merged."), pick, preview, doMerge),
+    el("div", {class: "card"}, el("h3", {}, "Team rhythm"),
+      el("p", {class: "muted"}, "Recurring check-ins, reports and reviews. Add each to your calendar, or set it up as a scheduled task in your AI app."),
+      table(S.schedules.map((k) => ({...k, mode: MODES[k.mode][0], when: `${k.cadence} ${k.cadence === "daily" ? "" : k.day} ${k.time}`,
+        actions: el("span", {class: "row"}, el("button", {onclick: () => downloadText(ics(k), `${k.id}.ics`, "text/calendar")}, "Calendar"),
+          el("button", {onclick: () => copyText(schedulePrompt(k), "Scheduled-task prompt copied. Paste it into your AI app.")}, "Copy prompt"),
+          el("button", {onclick: () => { S.schedules = S.schedules.filter((x) => x !== k); touch(); }}, "Remove"))})),
+        [["what", "What"], ["mode", "Does"], ["when", "When"], ["owner", "Owner"], ["actions", ""]]), sched,
+      el("button", {onclick: () => { (S.ui ??= {}).chatMode = "schedule"; tab = "chat"; render(); }}, "Have an AI suggest a rhythm")));
+}
+
 // A plain-text summary that search tools and assistants (e.g. Copilot in Edge or SharePoint) can read.
 function readable() {
   return el("details", {id: "fox-readable"}, el("summary", {}, "Plain summary (for assistants and printing)"),
@@ -454,7 +629,7 @@ function readable() {
 }
 
 const TABS = [["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
-  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["chat", () => "Chat", chat]];
+  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["team", () => "Team", team], ["chat", () => "Chat", chat]];
 function render() {
   $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · FOX workspace";
   const c = counts(); $("summary").textContent = `${c.done}/${c.total} done · ${c.ready} ready · ${c.gaps} open ${L("gaps").toLowerCase()}`;

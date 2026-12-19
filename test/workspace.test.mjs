@@ -93,3 +93,28 @@ test('README carries the same start prompt as chat/START.md, and links that reso
     assert.ok(fs.existsSync(fileURLToPath(new URL('../' + link, import.meta.url))), `README link ${link} exists`);
   }
 });
+
+test('merging a teammate copy: theirs wins when newer, yours is kept when yours is newer', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['diffState']) + '\nthis.diffState = diffState;', ctx);
+  ctx.S = { beads: [{ id: 'a', title: 'A', status: 'open', updated: '2027-01-02' }, { id: 'b', title: 'B', status: 'open', updated: '2027-03-01' }],
+    lore: [{ title: 'Keep' }], reports: [], gaps: [], questions: [], milestones: [], schedules: [], skills: [] };
+  const plan = ctx.diffState({ beads: [{ id: 'a', title: 'A', status: 'closed', updated: '2027-02-01' }, { id: 'b', title: 'B2', status: 'open', updated: '2027-02-01' },
+    { id: 'c', title: 'C' }], lore: [{ title: 'Keep' }, { title: 'New' }] });
+  assert.deepEqual([plan.adds.length, plan.changes.length, plan.kept], [2, 1, 1]);
+});
+
+test('team rhythm exports a valid recurring calendar event', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['DAYS', 'ics']) + '\nthis.ics = ics;', ctx);
+  vm.runInContext('var MODES = {report: ["Write a report", ""]}; var REPO = "https://example.test"; var S = {project: {name: "P; x"}}; var fileName = () => "p.html";', ctx);
+  const out = ctx.ics({ id: 'S-1', what: 'Friday, report', mode: 'report', cadence: 'biweekly', day: 'FR', time: '15:30' });
+  assert.match(out, /^BEGIN:VCALENDAR\r\n[\s\S]*RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=FR\r\n[\s\S]*END:VCALENDAR$/);
+  assert.match(out, /DTSTART:\d{8}T153000\r\n/);
+  assert.match(out, /SUMMARY:FOX: Friday\\, report · P\\; x/);
+});
+
+test('page asks for a GitHub star and links the framework', () => {
+  assert.match(html, /class="star" href="https:\/\/github\.com\/Sabiniano-Technology-Public\/FOX-Framework-Public"/);
+  for (const mode of ['roundtable', 'idea', 'audit', 'schedule']) assert.match(script, new RegExp(`\\b${mode}: \\[`));
+});
