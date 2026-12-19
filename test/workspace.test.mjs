@@ -15,7 +15,8 @@ const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</
 function extract(names) {
   const parts = [];
   for (const n of names) {
-    const m = script.match(new RegExp(`^(?:async )?function ${n}\\([\\s\\S]*?^}`, 'm')) || script.match(new RegExp(`^const ${n} = [\\s\\S]*?;$`, 'm'));
+    const m = script.match(new RegExp(`^(?:async )?function ${n}\\(.*\\}$`, 'm')) || script.match(new RegExp(`^(?:async )?function ${n}\\([\\s\\S]*?^}`, 'm'))
+      || script.match(new RegExp(`^const ${n} = [\\s\\S]*?;$`, 'm'));
     assert.ok(m, `found ${n} in the page script`);
     parts.push(m[0]);
   }
@@ -150,4 +151,29 @@ test('How to use tab carries the current start prompt and every chat skill', () 
   for (const name of fs.readdirSync(fileURLToPath(new URL('../chat/skills/', import.meta.url)))) assert.match(script, new RegExp(`\\["${name}", "`), `${name} listed in How to use`);
   assert.match(script, /\["help", \(\) => "How to use", help\]/);
   assert.match(html, /<button id="share"/);
+});
+
+test('themes: every preset is readable in light and dark, and controls are themed', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['BASE', 'PRESETS', 'lum', 'contrast']) + '\nthis.t = {BASE, PRESETS, contrast};', ctx);
+  const { BASE, PRESETS, contrast } = ctx.t;
+  for (const [name, p] of Object.entries(PRESETS)) for (const mode of ['light', 'dark']) {
+    const c = { ...BASE[mode], ...p[mode] };
+    assert.ok(contrast(c.ink, c.panel) >= 7, `${name} ${mode} text`);
+    assert.ok(contrast(c.muted, c.panel) >= 4.5, `${name} ${mode} secondary text`);
+    assert.ok(contrast(c.fox, c.panel) >= 3, `${name} ${mode} primary`);
+  }
+  assert.match(html, /option,optgroup\{background:var\(--panel\);color:var\(--ink\)\}/, 'dropdown options are themed');
+  assert.match(html, /\[data-theme=light\]\{color-scheme:light/);
+  assert.match(html, /<button id="mode"/);
+  assert.match(html, /@media \(max-width:720px\)/);
+});
+
+test('theme_set from an AI is cleaned to hex colours only', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['TOKENS', 'BASE', 'isHex', 'cleanTheme']) + '\nvar TEXT = (v, n = 500) => typeof v === "string" ? v.slice(0, n) : "";\nthis.cleanTheme = cleanTheme;', ctx);
+  const t = ctx.cleanTheme({ name: 'Brand', light: { fox: '#123ABC', bg: 'red;}</style><script>' }, dark: { ink: 'url(x)' } });
+  assert.equal(t.light.fox, '#123abc');
+  assert.equal(t.light.bg, '#f6f4f1');
+  assert.equal(t.dark.ink, '#eef1f6');
 });

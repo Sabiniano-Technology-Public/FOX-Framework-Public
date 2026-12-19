@@ -63,7 +63,8 @@ How we work:
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
    "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
    must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
-   "create a skill", "hand off", "token saver on/off". Tasks can carry "check" (how we know it's done).
+   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set), "hand off", "token saver on/off".
+   Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
@@ -111,6 +112,7 @@ works in chat apps, in the workspace page and in coding agents.
 | [`fox-collaborate`](chat/skills/fox-collaborate/SKILL.md) | Bring in teammates and combine their updates |
 | [`fox-share-check`](chat/skills/fox-share-check/SKILL.md) | Before sharing: who it's for, what must not leave, keep/reword/private for each item |
 | [`fox-improve`](chat/skills/fox-improve/SKILL.md) | A short retro that turns lessons into skills or rules |
+| [`fox-theme`](chat/skills/fox-theme/SKILL.md) | Design a readable light and dark colour theme for the workspace page |
 
 Coding agents get the same ideas as repo skills: [`fox-report`](.agents/skills/fox-report/SKILL.md) and
 [`fox-team`](.agents/skills/fox-team/SKILL.md) (personas as subagents, with a separate reviewer).

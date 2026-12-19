@@ -7,51 +7,139 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4l7 7h10l7-7-2 13-10 11L6 17z' fill='%23f97316'/%3E%3Cpath d='M11 11l5 9 5-9' fill='%23090a0d'/%3E%3C/svg%3E">
 <!-- FOX workspace: one self-contained file. Your project lives in the JSON block below.
      No network requests. Open it in a browser; in Chrome or Edge "Save" writes back to this file. -->
+<script>/* Pick light or dark before first paint, so the page never flashes the wrong colours. */
+try { var m = localStorage.getItem("fox-theme-mode") || "system";
+  document.documentElement.dataset.theme = m === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : m;
+} catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
 <style>
-:root{--bg:#090a0d;--panel:#12151c;--line:#232835;--ink:#eef0f4;--muted:#9aa3b2;--fox:#f97316;--amber:#fbbf24;--ok:#10b981;--bad:#ef4444;--blue:#60a5fa;--r:10px}
-@media (prefers-color-scheme:light){:root{--bg:#f7f5f2;--panel:#fff;--line:#e5e1da;--ink:#1d1b18;--muted:#6b665e}}
-*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:.75rem 1rem;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
-header h1{font-size:1rem;margin:0}header .grow{flex:1}.mark{width:26px;height:26px}
-button,select,input,textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:.35rem .6rem}
-button{cursor:pointer}button.primary{background:var(--fox);border-color:var(--fox);color:#111;font-weight:600}button:hover{border-color:var(--fox)}
-textarea{width:100%;min-height:5rem}input[type=text]{min-width:0}
-nav{display:flex;gap:.25rem;padding:.5rem 1rem;border-bottom:1px solid var(--line);overflow-x:auto}
-nav button{border:none;border-bottom:2px solid transparent;border-radius:0}nav button[aria-selected=true]{border-color:var(--fox);color:var(--fox)}
-main{padding:1rem;max-width:1200px;margin:auto}.muted{color:var(--muted)}.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+/* Theme tokens. Presets and custom themes overwrite these from script; these are the FOX Ember defaults. */
+:root,[data-theme=dark]{color-scheme:dark;--bg:#0b0d12;--panel:#141821;--field:#0f131b;--line:#273042;--ink:#eef1f6;--muted:#a3adbd;--fox:#f97316;--amber:#fbbf24;--ok:#10b981;--bad:#f87171;--blue:#60a5fa;--on-fox:#111;--on-amber:#111;--on-ok:#111;--shadow:0 1px 2px rgba(0,0,0,.35)}
+[data-theme=light]{color-scheme:light;--bg:#f6f4f1;--panel:#fff;--field:#fbfaf8;--line:#e2ddd5;--ink:#1c1a17;--muted:#5c574f;--fox:#c2410c;--amber:#a16207;--ok:#047857;--bad:#b91c1c;--blue:#1d4ed8;--on-fox:#fff;--on-amber:#fff;--on-ok:#fff;--shadow:0 1px 3px rgba(28,26,23,.08)}
+:root{--r:12px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--fox)}
+h2{font-size:1.15rem;margin:1.5rem 0 .6rem}h3{font-size:1rem;margin:0 0 .6rem}
+code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--field);border:1px solid var(--line);border-radius:5px;padding:.05rem .35rem}
+/* Controls: always opaque, always themed, so dropdown lists and pickers stay readable in both modes. */
+button,select,input,textarea{font:inherit;font-size:.92rem;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:.45rem .7rem;min-height:38px}
+select{cursor:pointer;padding-right:1.8rem}
+option,optgroup{background:var(--panel);color:var(--ink)}
+textarea{width:100%;min-height:6rem;resize:vertical;line-height:1.45}
+input[type=checkbox]{min-height:0;width:1.05rem;height:1.05rem;padding:0;accent-color:var(--fox)}
+input[type=color]{padding:2px;width:42px;height:34px;min-height:0;cursor:pointer}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
+button{cursor:pointer;background:var(--panel);font-weight:500;white-space:nowrap}
+button:hover{border-color:var(--fox)}
+button.primary{background:var(--fox);border-color:var(--fox);color:var(--on-fox);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--fox);outline-offset:2px}
+/* Top bar */
+.top{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+header{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;padding:.55rem 1rem;max-width:1240px;margin:auto}
+.brand{display:flex;gap:.6rem;align-items:center;min-width:0;flex:1 1 280px}
+.brand > div{min-width:0}
+.brand h1{font-size:1.05rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#summary{font-size:.8rem;display:block}
+.mark{width:28px;height:28px;flex:none}
+.actions{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+#saved{font-size:.78rem;width:100%;text-align:right;min-height:0}
+#saved:empty{display:none}
+.star{border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:.3rem .75rem;text-decoration:none;font-size:.85rem;white-space:nowrap}
+.star:hover{background:var(--amber);color:var(--on-amber)}
+.menu{position:relative}
+.menu > summary{list-style:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:.45rem .8rem;min-height:38px;display:flex;align-items:center;background:var(--panel);color:var(--ink);font-size:.92rem}
+.menu > summary::-webkit-details-marker{display:none}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:.35rem;display:flex;flex-direction:column;min-width:230px;z-index:20}
+.menu-list button,.menu-list a{border:none;background:none;text-align:left;padding:.6rem .75rem;border-radius:6px;color:var(--ink);text-decoration:none;font-size:.92rem;min-height:0}
+.menu-list button:hover,.menu-list a:hover{background:var(--field)}
+nav{display:flex;gap:.1rem;padding:0 .75rem;overflow-x:auto;max-width:1240px;margin:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+nav::-webkit-scrollbar{display:none}
+nav button{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);min-height:42px;padding:.5rem .75rem;scroll-snap-align:start}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{border-color:var(--fox);color:var(--ink);font-weight:600}
+/* Content */
+main{padding:1.25rem 1rem 0;max-width:1240px;margin:auto}
+.muted{color:var(--muted)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.row > input:not([type=checkbox]):not([type=color]),.row > select{flex:1 1 180px;min-width:0}
 .grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:.75rem}
-.stat b{font-size:1.6rem;display:block}.pill{display:inline-block;border-radius:99px;padding:0 .5rem;font-size:.78rem;border:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1rem;box-shadow:var(--shadow)}
+.card + .card,.card + form,form + .card,h3 + .card,.grid + form,.grid + .card,.tablewrap + form,.row + .grid,.grid + .row{margin-top:.75rem}
+.grid > .card,.cols .card + .card,.swatches > *{margin-top:0}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card > * + *{margin-top:.6rem}.card > h3 + *{margin-top:0}
+.stat b{font-size:1.7rem;display:block;line-height:1.2}
+.pill{display:inline-block;border-radius:99px;padding:0 .55rem;font-size:.78rem;border:1px solid var(--line)}
 .high{color:var(--bad)}.medium{color:var(--amber)}.low{color:var(--muted)}
-.cols{display:grid;gap:.75rem;grid-template-columns:repeat(4,minmax(200px,1fr));overflow-x:auto}
-.col h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:.25rem 0}
-.bead{border-left:4px solid var(--line);margin:.4rem 0}.bead.todo{border-color:var(--muted)}.bead.doing{border-color:var(--blue)}.bead.stuck{border-color:var(--bad)}.bead.done{border-color:var(--ok)}
-.timeline{overflow-x:auto}.tl{display:grid;gap:2px;align-items:center;min-width:640px}
-.tl .m{font-size:.75rem;color:var(--muted);text-align:center}.bar{background:var(--fox);color:#111;border-radius:6px;padding:.1rem .4rem;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar.done{background:var(--ok)}.bar.doing{background:var(--amber)}
-table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid var(--line);padding:.3rem .4rem;vertical-align:top}
-.toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel);border:1px solid var(--fox);border-radius:var(--r);padding:.6rem .9rem;max-width:420px;display:none}
-details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;font-size:.8rem}.chips button.on{border-color:var(--fox);color:var(--fox)}
-.star{border:1px solid var(--amber);color:var(--amber);border-radius:99px;padding:.15rem .6rem;text-decoration:none;font-size:.85rem}.star:hover{background:var(--amber);color:#111}
-footer#powered{text-align:center;font-size:.8rem;padding:1.5rem 1rem 2rem;border-top:1px solid var(--line);margin-top:2rem}footer#powered a{color:inherit}
-@media print{header,nav,.noprint{display:none}}
+.cols{display:grid;gap:.75rem;grid-template-columns:repeat(4,minmax(230px,1fr));overflow-x:auto;margin-top:.75rem}
+.col h3{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:.25rem 0 .5rem}
+.bead{border-left:4px solid var(--line);margin:0 0 .6rem}.bead.todo{border-left-color:var(--muted)}.bead.doing{border-left-color:var(--blue)}.bead.stuck{border-left-color:var(--bad)}.bead.done{border-left-color:var(--ok)}
+.timeline{overflow-x:auto}.tl{display:grid;gap:4px;align-items:center;min-width:640px}
+.tl .m{font-size:.75rem;color:var(--muted);text-align:center}
+.bar{background:var(--fox);color:var(--on-fox);border-radius:6px;padding:.15rem .5rem;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.done{background:var(--ok);color:var(--on-ok)}.bar.doing{background:var(--amber);color:var(--on-amber)}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:.55rem .6rem;vertical-align:top}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;white-space:nowrap}
+.toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel);color:var(--ink);border:1px solid var(--fox);border-radius:var(--r);padding:.7rem 1rem;max-width:420px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:30}
+details summary{cursor:pointer;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}.chips button{font-size:.85rem;min-height:34px}.chips button.on{border-color:var(--fox);color:var(--fox)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{border:none;border-radius:0;background:var(--panel)}.seg button[aria-pressed=true]{background:var(--fox);color:var(--on-fox);font-weight:600}
+.swatches{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.swatch{display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;text-align:left;padding:.6rem .7rem;white-space:normal}
+.swatch.on{border-color:var(--fox);box-shadow:0 0 0 1px var(--fox)}
+.dots{display:flex;gap:4px}.dots i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);display:block}
+footer#powered{text-align:center;font-size:.8rem;padding:1.5rem 1rem 2rem;border-top:1px solid var(--line);margin-top:2.5rem;color:var(--muted)}footer#powered a{color:inherit}
+.only-narrow{display:none}
+/* Phones and narrow windows */
+@media (max-width:720px){
+  header{padding:.5rem .75rem}
+  #summary,.actions > .star{display:none}
+  .only-narrow{display:block}
+  .actions{width:100%}
+  .actions > button,.actions > details{flex:1 1 0}
+  .actions > details > summary{justify-content:center}
+  .menu-list{right:0;left:auto;min-width:min(260px,90vw)}
+  main{padding:1rem .75rem 0}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .grid.wide{grid-template-columns:1fr}
+  .cols{grid-template-columns:1fr;overflow:visible}
+  form.row > *,.card > .row > input:not([type=checkbox]):not([type=color]),.card > .row > select{flex:1 1 100%}
+  .toast{left:.75rem;right:.75rem;bottom:.75rem;max-width:none}
+  th,td{padding:.45rem .5rem}
+}
+@media print{.top,.noprint,footer#powered{display:none}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
 <body>
+<div class="top">
 <header>
-  <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4l7 7h10l7-7-2 13-10 11L6 17z" fill="#f97316"/><path d="M11 11l5 9 5-9" fill="#090a0d"/></svg>
-  <h1 id="title">FOX workspace</h1>
-  <span id="summary" class="muted"></span>
-  <span class="grow"></span>
-  <a class="star" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="If FOX helps you, a star helps others find it">★ Star on GitHub</a>
-  <label class="row muted">Labels <select id="labels"><option value="plain">Plain</option><option value="fox">FOX</option></select></label>
-  <button id="share" title="Prepare a copy to send to a teammate">Share</button>
-  <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
-  <button id="download" title="Download this workspace as one HTML file">Download</button>
-  <button id="seal" title="Download a copy that needs a passphrase to open (AES-256-GCM)">Seal copy</button>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4l7 7h10l7-7-2 13-10 11L6 17z" fill="#f97316"/><path d="M11 11l5 9 5-9" fill="#090a0d"/></svg>
+    <div><h1 id="title">FOX workspace</h1><span id="summary" class="muted"></span></div>
+  </div>
+  <div class="actions">
+    <a class="star" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="If FOX helps you, a star helps others find it">★ Star on GitHub</a>
+    <button id="mode" title="Switch light, dark or automatic colours" aria-label="Colour mode">Auto</button>
+    <button id="share" title="Prepare a copy to send to a teammate">Share</button>
+    <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
+    <details class="menu" id="more"><summary aria-label="More actions">More ▾</summary>
+      <div class="menu-list">
+        <button id="download" title="Download this workspace as one HTML file">Download a copy</button>
+        <button id="seal" title="Download a copy that needs a passphrase to open (AES-256-GCM)">Sealed copy (passphrase)</button>
+        <button id="open-settings">Settings and themes</button>
+        <button id="open-help">How to use</button>
+        <a class="only-narrow" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener">★ Star on GitHub</a>
+      </div>
+    </details>
+  </div>
   <span id="saved" class="muted"></span>
 </header>
-<nav id="tabs" role="tablist"></nav>
+<nav id="tabs" role="tablist" aria-label="Workspace sections"></nav>
+</div>
 <main id="view"></main>
 <footer id="powered" class="muted">Built with the <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener">FOX Framework</a></footer>
 <div id="toast" class="toast" role="status"></div>
@@ -81,7 +169,8 @@ How we work:
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
    "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
    must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
-   "create a skill", "hand off", "token saver on/off". Tasks can carry "check" (how we know it's done).
+   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set), "hand off", "token saver on/off".
+   Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
@@ -241,7 +330,7 @@ function overview() {
     el("div", {class: "card"}, el("b", {}, r.score === null ? "Readiness: write the desired state below to get a score" : `Readiness ${r.score}%`),
       el("div", {class: "muted"}, r.parts.map(([k, w, v]) => `${k} ${Math.round(v * 100)}% (×${w})`).join(" · "))),
     el("h2", {}, "Where we are and where we are going"),
-    el("div", {class: "grid"}, stateBox("current_state", "Current state"), stateBox("desired_state", "Desired state")),
+    el("div", {class: "grid wide"}, stateBox("current_state", "Current state"), stateBox("desired_state", "Desired state")),
     readable());
 }
 function months() {
@@ -291,8 +380,8 @@ function board() {
   return el("div", {}, f, cols);
 }
 function table(rows, cols) {
-  return el("table", {}, el("thead", {}, el("tr", {}, ...cols.map(([, h]) => el("th", {}, h)))),
-    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...cols.map(([k]) => el("td", {}, r[k] ?? ""))))));
+  return el("div", {class: "tablewrap"}, el("table", {}, el("thead", {}, el("tr", {}, ...cols.map(([, h]) => el("th", {}, h)))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...cols.map(([k]) => el("td", {}, r[k] ?? "")))))));
 }
 function decisions() {
   const f = el("form", {class: "card noprint", onsubmit: (e) => {
@@ -348,6 +437,7 @@ const MODES = {
   schedule: ["Set a rhythm", "Help me set a working rhythm: which check-ins, reports and reviews should repeat, how often, on which day and who owns each. Return them in schedules_upsert."],
   improve: ["Improve how we work", "Run a short retro: ask what slowed us down and what worked (2 questions), then propose at most 3 changes to how we work. Each change is either a new or improved skill (skills_upsert) or a decision (lore_append). Keep what works."],
   share: ["Check before sharing", "I want to share this workspace. Run the share check: ask who it is going to, what they need from it, and what must not leave (client names, prices, personal data, credentials, internal disagreements). Then go through the project and, for each item that could be a problem, propose: keep, reword, or keep private. Refer to items by id; never repeat a secret in your answer. After I confirm, return a FOX_PATCH with the rewordings in the usual upserts and the ids to leave out in share_private."],
+  theme: ["Design a theme", "Help me create a colour theme for this workspace. Ask 3 short questions (brand colours or mood, light, dark or both, accessibility needs). Then propose light and dark palettes with keys bg, panel, field, line, ink, muted, fox (primary), amber (accent) as #rrggbb. Check contrast: ink at least 7:1 on bg and panel, muted at least 4.5:1 on panel, fox at least 3:1 on panel. Show the ratios, then return it in theme_set."],
   review: ["Review", "Review the tasks, risks and decisions. List what is missing, blocked or unverified, most important first."],
   skill: ["Create a skill", "Help me turn something I repeat into a FOX skill. Ask what triggers it, the steps, what good output looks like and one example. Return it in skills_upsert: name in lowercase-with-hyphens, a description starting 'Use when', and 3-7 steps."],
   handoff: ["Hand off", "Compress this conversation into a handoff: record decisions in lore_append, answer closed questions, and write a short prompt I can paste to start a fresh chat."],
@@ -368,7 +458,7 @@ FOX_PATCH format (all keys optional):
  "milestones_upsert":[{"id":"M1","title":"","start":"YYYY-MM","end":"YYYY-MM","status":"todo|doing|done"}],
  "lore_append":[{"title":"","decision":"","source":"who or what it came from"}], "gaps_upsert":[{"id":"G-01","severity":"high|medium|low","summary":"","closure_plan":"","status":"open|closed"}],
  "questions_upsert":[{"id":"Q-1","q":"","asked_by":"","options":[]}], "questions_answer":[{"id":"Q-1","a":""}],
- "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "schedules_upsert":[{"id":"S-1","what":"","mode":"checkin|report|review|roundtable","cadence":"daily|weekly|biweekly|monthly","day":"MO|TU|WE|TH|FR","time":"09:00","owner":""}], "reports_append":[{"title":"","body":"markdown"}], "share_private":["ids of items to leave out of shared copies"], "share_public":["ids to include again"],
+ "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "schedules_upsert":[{"id":"S-1","what":"","mode":"checkin|report|review|roundtable","cadence":"daily|weekly|biweekly|monthly","day":"MO|TU|WE|TH|FR","time":"09:00","owner":""}], "reports_append":[{"title":"","body":"markdown"}], "share_private":["ids of items to leave out of shared copies"], "share_public":["ids to include again"], "theme_set":{"name":"","light":{"bg":"#rrggbb","panel":"","field":"","line":"","ink":"","muted":"","fox":"","amber":""},"dark":{}},
  "current_state":"", "desired_state":""}`;
 function slimState() {
   const active = new Set(["todo", "doing", "stuck"]);
@@ -423,13 +513,14 @@ function parsePatch(text) {
   const p = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1));
   const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append", "schedules_upsert", "share_private", "share_public"];
   for (const k of lists) if (p[k] !== undefined && !Array.isArray(p[k])) throw new Error(k + " must be a list");
-  if (![...lists, "current_state", "desired_state"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
+  if (p.theme_set !== undefined && (typeof p.theme_set !== "object" || Array.isArray(p.theme_set))) throw new Error("theme_set must be an object");
+  if (![...lists, "current_state", "desired_state", "theme_set"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
   return p;
 }
 function describe(p) {
   const n = (k) => (p[k] || []).length;
   return [`${n("beads_upsert")} ${L("beads").toLowerCase()}`, `${n("milestones_upsert")} milestones`, `${n("lore_append")} ${L("lore").toLowerCase()}`,
-    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`, `${n("schedules_upsert")} schedules`, `${n("share_private")} kept private`, `${n("share_public")} shared again`,
+    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`, `${n("schedules_upsert")} schedules`, `${n("share_private")} kept private`, `${n("share_public")} shared again`, p.theme_set ? "a colour theme" : "",
     p.current_state ? "current state" : "", p.desired_state ? "desired state" : ""].filter((x) => x && !x.startsWith("0 ")).join(" · ") || "nothing to change";
 }
 function upsert(list, items, clean) {
@@ -454,6 +545,7 @@ function applyPatch(p) {
   for (const d of p.lore_append || []) if (TEXT(d.title)) S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: TEXT(d.title, 200), decision: TEXT(d.decision, 2000), date: new Date().toISOString().slice(0, 10), source: TEXT(d.source, 120) || "chat"});
   S.skills ??= []; S.reports ??= []; S.schedules ??= [];
   upsert(S.schedules, p.schedules_upsert, cleanSchedule);
+  if (p.theme_set) { S.theme = cleanTheme(p.theme_set); (S.ui ??= {}).themePreset = "custom"; applyTheme(); }
   S.private = [...new Set([...(S.private || []), ...(p.share_private || []).map((x) => TEXT(x, 40))])].filter((x) => !(p.share_public || []).includes(x));
   for (const k of p.skills_upsert || []) {
     const name = TEXT(k.name, 40).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, ""); if (!name) continue;
@@ -735,11 +827,11 @@ const SKILLS = [["fox-start", "Set up a new or existing project in one round of 
   ["fox-share-check", "Before sharing: who it's for, what must not leave, keep/reword/private"], ["fox-collaborate", "Bring in teammates and combine their updates"],
   ["fox-schedule", "A repeating rhythm of check-ins, reports and reviews"], ["fox-skill-maker", "Turn anything you repeat into a new skill"],
   ["fox-improve", "A short retro that becomes new skills or rules"], ["fox-lean", "Small solutions and short answers (token saver)"],
-  ["fox-handoff-chat", "Move to a fresh chat or another AI without losing anything"]];
+  ["fox-handoff-chat", "Move to a fresh chat or another AI without losing anything"], ["fox-theme", "Design a readable light and dark colour theme"]];
 const COMMANDS = [["check in", "What changed, what's blocked, what needs deciding"], ["status report", "A short report for the owner"],
   ["update report since <date>", "Only what changed since then"], ["roundtable", "Strategy, architecture, delivery, build and review take turns"],
   ["new idea", "Follow-up questions before any tasks"], ["risk audit", "Gaps in owners, dependencies and checks"], ["check before sharing", "The share-check question loop"],
-  ["create a skill", "Make something repeatable"], ["improve how we work", "A short retro"], ["token saver on", "Shorter answers"], ["hand off", "Continue in a fresh chat"]];
+  ["create a skill", "Make something repeatable"], ["improve how we work", "A short retro"], ["design a theme", "A light and dark colour theme, contrast-checked"], ["token saver on", "Shorter answers"], ["hand off", "Continue in a fresh chat"]];
 const startPrompt = () => document.getElementById("fox-start-prompt").textContent.trim();
 function goChat(mode) { (S.ui ??= {}).chatMode = mode; tab = "chat"; render(); window.scrollTo(0, 0); }
 function goShare() { tab = "team"; render(); document.getElementById("prepare-share")?.scrollIntoView({behavior: "smooth"}); }
@@ -798,29 +890,118 @@ function readable() {
 }
 
 const TABS = [["help", () => "How to use", help], ["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
-  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["team", () => "Team", team], ["chat", () => "Chat", chat]];
+  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["team", () => "Team", team], ["chat", () => "Chat", chat], ["settings", () => "Settings", settings]];
 function render() {
   $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · " + (S.brand?.product || "FOX") + " workspace";
   const c = counts(); $("summary").textContent = `${c.done}/${c.total} done · ${c.ready} ready · ${c.gaps} open ${L("gaps").toLowerCase()}`;
   $("tabs").replaceChildren(...TABS.map(([id, name]) => el("button", {role: "tab", "aria-selected": tab === id, onclick: () => { tab = id; render(); }}, name())));
   $("view").replaceChildren(TABS.find(([id]) => id === tab)[2]());
 }
-$("labels").value = S.ui?.labels ?? "plain";
-$("labels").addEventListener("change", (e) => { (S.ui ??= {}).labels = e.target.value; render(); });
+$("mode").addEventListener("click", () => { const order = ["system", "light", "dark"]; setMode(order[(order.indexOf(themeMode()) + 1) % 3]); if (tab === "settings") render(); });
+document.querySelectorAll("#more .menu-list > *").forEach((x) => x.addEventListener("click", () => $("more").removeAttribute("open")));
+document.addEventListener("click", (e) => { if (!$("more").contains(e.target)) $("more").removeAttribute("open"); });
+$("open-settings").addEventListener("click", () => { tab = "settings"; render(); window.scrollTo(0, 0); });
+$("open-help").addEventListener("click", () => { tab = "help"; render(); window.scrollTo(0, 0); });
 $("share").addEventListener("click", goShare); $("save").addEventListener("click", save); $("download").addEventListener("click", download); $("seal").addEventListener("click", seal);
 try {
   const draft = localStorage.getItem("fox-workspace-draft:" + S.project.name);
   if (draft && JSON.parse(draft).project?.updated > S.project.updated) toast("A newer unsaved draft exists in this browser. Changes you make now replace it.");
 } catch {}
-// White-label: a repo's fox.config.yaml (via `fox workspace`) can rename the page and set its colours.
-function applyBrand() {
-  const b = S.brand || {};
-  const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
-  if (hex(b.primary)) document.documentElement.style.setProperty("--fox", b.primary);
-  if (hex(b.accent)) document.documentElement.style.setProperty("--amber", b.accent);
-  if (b.show_powered_by === false) document.querySelectorAll("header a[href^='" + REPO + "'], footer#powered").forEach((a) => a.remove());
+// ───────────────────────── themes ─────────────────────────
+// Each preset has a light and a dark palette. Mode (auto, light, dark) is per person and stays in this browser;
+// the chosen preset or custom theme is part of the workspace, so a team shares one look.
+const TOKENS = ["bg", "panel", "field", "line", "ink", "muted", "fox", "amber", "ok", "bad", "blue"];
+const TOKEN_NAMES = {bg: "Background", panel: "Cards", field: "Fields", line: "Borders", ink: "Text", muted: "Secondary text", fox: "Primary", amber: "Accent"};
+const BASE = {
+  dark: {bg: "#0b0d12", panel: "#141821", field: "#0f131b", line: "#273042", ink: "#eef1f6", muted: "#a3adbd", fox: "#f97316", amber: "#fbbf24", ok: "#10b981", bad: "#f87171", blue: "#60a5fa"},
+  light: {bg: "#f6f4f1", panel: "#ffffff", field: "#fbfaf8", line: "#e2ddd5", ink: "#1c1a17", muted: "#5c574f", fox: "#c2410c", amber: "#a16207", ok: "#047857", bad: "#b91c1c", blue: "#1d4ed8"},
+};
+const PRESETS = {
+  ember: {label: "FOX Ember", light: {}, dark: {}},
+  ocean: {label: "Ocean", light: {bg: "#f3f7fa", field: "#f8fbfd", line: "#d6e2ea", ink: "#0f1c26", muted: "#4b5d6b", fox: "#0369a1", amber: "#b45309"},
+    dark: {bg: "#07111c", panel: "#0d1b2a", field: "#0a1622", line: "#1e3a52", ink: "#e8f1f8", muted: "#9fb3c4", fox: "#38bdf8", amber: "#fbbf24"}},
+  forest: {label: "Forest", light: {bg: "#f4f6f2", field: "#f9faf7", line: "#d9e0d3", ink: "#17201a", muted: "#536056", fox: "#15803d", amber: "#a16207"},
+    dark: {bg: "#0a120e", panel: "#111c16", field: "#0d1712", line: "#22352a", ink: "#ebf3ee", muted: "#a2b5a9", fox: "#34d399", amber: "#facc15"}},
+  slate: {label: "Slate", light: {bg: "#f5f6f8", field: "#fafbfc", line: "#dde1e7", ink: "#151820", muted: "#555c6b", fox: "#4f46e5", amber: "#b45309"},
+    dark: {bg: "#0c0d12", panel: "#15171f", field: "#101219", line: "#2a2d3a", ink: "#eceef4", muted: "#a5aabb", fox: "#818cf8", amber: "#fbbf24"}},
+  contrast: {label: "High contrast", light: {bg: "#ffffff", panel: "#ffffff", field: "#ffffff", line: "#5a5a5a", ink: "#000000", muted: "#2b2b2b", fox: "#0035a8", amber: "#6b3d00", ok: "#005a32", bad: "#a00000", blue: "#0035a8"},
+    dark: {bg: "#000000", panel: "#000000", field: "#000000", line: "#bdbdbd", ink: "#ffffff", muted: "#e6e6e6", fox: "#ffd400", amber: "#ffb000", ok: "#4ade80", bad: "#ff7070", blue: "#7cc4ff"}},
+};
+const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
+function lum(hex) { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function contrast(a, b) { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }
+const onColor = (bg) => (contrast("#111111", bg) >= contrast("#ffffff", bg) ? "#111111" : "#ffffff");
+function themeMode() { try { return localStorage.getItem("fox-theme-mode") || "system"; } catch { return "system"; } }
+function resolved() { const m = themeMode(); return m === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : m; }
+function cleanTheme(t) {
+  const out = {name: TEXT(t.name, 40) || "Custom"};
+  for (const mode of ["light", "dark"]) out[mode] = Object.fromEntries(TOKENS.map((k) => [k, isHex(t[mode]?.[k]) ? t[mode][k].toLowerCase() : BASE[mode][k]]));
+  return out;
 }
-applyBrand();
+function palette(mode = resolved()) {
+  const key = S.ui?.themePreset || "ember";
+  if (key === "custom" && S.theme) return {...BASE[mode], ...S.theme[mode]};
+  const pal = {...BASE[mode], ...(PRESETS[key] || PRESETS.ember)[mode]};
+  const b = S.brand || {};
+  if (key === "ember" && isHex(b.primary)) pal.fox = b.primary;
+  if (key === "ember" && isHex(b.accent)) pal.amber = b.accent;
+  return pal;
+}
+function themeWarnings(pal) {
+  const w = [], ratio = (a, b) => contrast(pal[a], pal[b]);
+  if (ratio("ink", "bg") < 7 || ratio("ink", "panel") < 7) w.push(`text on background is ${ratio("ink", "panel").toFixed(1)}:1 (aim for 7:1)`);
+  if (ratio("muted", "panel") < 4.5) w.push(`secondary text is ${ratio("muted", "panel").toFixed(1)}:1 (needs 4.5:1)`);
+  if (ratio("fox", "panel") < 3) w.push(`primary colour is ${ratio("fox", "panel").toFixed(1)}:1 against cards (needs 3:1)`);
+  return w;
+}
+function applyTheme() {
+  const mode = resolved(), pal = palette(mode), root = document.documentElement;
+  root.dataset.theme = mode;
+  for (const k of TOKENS) root.style.setProperty("--" + k, pal[k]);
+  root.style.setProperty("--on-fox", onColor(pal.fox)); root.style.setProperty("--on-amber", onColor(pal.amber)); root.style.setProperty("--on-ok", onColor(pal.ok));
+  const label = {system: "Auto", light: "☀ Light", dark: "☾ Dark"}[themeMode()];
+  const btn = document.getElementById("mode"); if (btn) btn.textContent = label;
+}
+function setMode(m) { try { localStorage.setItem("fox-theme-mode", m); } catch {} applyTheme(); }
+matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => { if (themeMode() === "system") applyTheme(); });
+function customizeTheme(k, v) {
+  if (!isHex(v)) return;
+  if ((S.ui?.themePreset || "ember") !== "custom" || !S.theme) S.theme = {name: "Custom", light: palette("light"), dark: palette("dark")};
+  S.theme[resolved()][k] = v.toLowerCase(); (S.ui ??= {}).themePreset = "custom"; applyTheme(); touch();
+}
+
+// ───────────────────────── settings ─────────────────────────
+function settings() {
+  const mode = themeMode(), cur = S.ui?.themePreset || "ember", now = resolved(), pal = palette();
+  const all = [...Object.entries(PRESETS).map(([k, t]) => [k, t.label, {...BASE[now], ...t[now]}]), ...(S.theme ? [["custom", S.theme.name || "Custom", {...BASE[now], ...S.theme[now]}]] : [])];
+  const warn = themeWarnings(pal);
+  const labels = el("select", {"aria-label": "Labels"}, el("option", {value: "plain"}, "Plain words (Tasks, Decisions, Risks)"), el("option", {value: "fox"}, "FOX words (Beads, Lore, Gaps)"));
+  labels.value = S.ui?.labels ?? "plain";
+  labels.addEventListener("change", () => { (S.ui ??= {}).labels = labels.value; touch(); });
+  const name = el("input", {type: "text", value: me(), placeholder: "Your name (stays in this browser)"});
+  name.addEventListener("change", () => { try { localStorage.setItem("fox-me", name.value.trim()); } catch {} toast("Saved in this browser."); });
+  return el("div", {},
+    el("div", {class: "card"}, el("h3", {}, "Colour mode"),
+      el("div", {class: "seg", role: "group", "aria-label": "Colour mode"}, ...[["system", "Auto"], ["light", "☀ Light"], ["dark", "☾ Dark"]].map(([m, l]) =>
+        el("button", {"aria-pressed": mode === m, onclick: () => { setMode(m); render(); }}, l))),
+      el("p", {class: "muted"}, "Auto follows your device. This choice stays in your browser; it doesn't change anyone else's view.")),
+    el("div", {class: "card"}, el("h3", {}, "Theme"),
+      el("div", {class: "swatches"}, ...all.map(([k, label, c]) => el("button", {class: "swatch" + (cur === k ? " on" : ""), "aria-pressed": cur === k,
+        onclick: () => { (S.ui ??= {}).themePreset = k; applyTheme(); touch(); }}, el("span", {class: "dots"}, ...["bg", "panel", "fox", "amber"].map((t) => el("i", {style: `background:${c[t]}`}))), label))),
+      el("p", {class: "muted"}, "The theme is saved in the workspace, so everyone you share it with sees the same look."),
+      el("h3", {}, `Adjust colours (${now} mode)`),
+      el("div", {class: "row"}, ...["fox", "amber", "bg", "panel", "ink", "muted"].map((k) => {
+        const i = el("input", {type: "color", value: pal[k], "aria-label": TOKEN_NAMES[k]}); i.addEventListener("change", () => customizeTheme(k, i.value));
+        return el("label", {class: "row"}, i, TOKEN_NAMES[k]); })),
+      el("p", {class: warn.length ? "medium" : "muted"}, warn.length ? "Hard to read: " + warn.join("; ") + "." : `Readable: text ${contrast(pal.ink, pal.panel).toFixed(1)}:1, secondary ${contrast(pal.muted, pal.panel).toFixed(1)}:1, primary ${contrast(pal.fox, pal.panel).toFixed(1)}:1.`),
+      el("div", {class: "row"}, el("button", {class: "primary", onclick: () => goChat("theme")}, "Design a theme with an AI"),
+        el("button", {onclick: () => copyText(JSON.stringify({theme_set: S.theme || {name: PRESETS[cur]?.label, light: palette("light"), dark: palette("dark")}}, null, 1), "Theme copied as a FOX_PATCH.")}, "Copy theme"),
+        S.theme ? el("button", {onclick: () => { delete S.theme; (S.ui ??= {}).themePreset = "ember"; applyTheme(); touch(); }}, "Remove custom theme") : null)),
+    el("div", {class: "card"}, el("h3", {}, "Words"), labels),
+    el("div", {class: "card"}, el("h3", {}, "You"), el("div", {class: "row"}, name)));
+}
+applyTheme();
+if (S.brand?.show_powered_by === false) document.querySelectorAll(".top a[href^='" + REPO + "'], footer#powered").forEach((a) => a.remove());
 if (S.sealed) unlockScreen(S.sealed); else render();
 </script>
 </body>

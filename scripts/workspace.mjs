@@ -122,7 +122,7 @@ export function parsePatch(text) {
   if (start < 0) throw new Error('no JSON object found');
   const patch = JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1));
   for (const k of LISTS) if (patch[k] !== undefined && !Array.isArray(patch[k])) throw new Error(`${k} must be a list`);
-  if (![...LISTS, 'current_state', 'desired_state'].some((k) => patch[k] !== undefined)) throw new Error('no FOX_PATCH keys');
+  if (![...LISTS, 'current_state', 'desired_state', 'theme_set'].some((k) => patch[k] !== undefined)) throw new Error('no FOX_PATCH keys');
   return patch;
 }
 
@@ -183,6 +183,7 @@ export function applyPatch(patch, { apply = false, force = false, origin = 'chat
     plan.push(`skill ${name}: ${exists ? 'replace' : 'add'}`);
   }
   for (const r of patch.reports_append || []) if (r.body) plan.push(`report: ${txt(r.title || 'Report', 80)}`);
+  if (patch.theme_set) held.push('theme_set applies in the workspace page; set whitelabel.theme colours in fox.config.yaml for the repo');
   if (patch.share_private?.length || patch.share_public?.length || patch.schedules_upsert?.length) held.push('share_private, share_public and schedules_upsert apply in the workspace page, not the repo');
   if (patch.current_state) plan.push('current state');
   if (patch.desired_state) plan.push('desired state');
