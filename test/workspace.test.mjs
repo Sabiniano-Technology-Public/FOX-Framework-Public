@@ -125,3 +125,15 @@ test('scheduled report workflow is opt-in and read-only', () => {
   assert.match(wf, /permissions:\n  contents: read/);
   assert.doesNotMatch(wf, /git push|contents: write/);
 });
+
+test('share scan flags contact details, money and keys, but not dates or ids', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['SECTIONS', 'SENSITIVE', 'TEXT_FIELDS', 'itemId', 'scanSensitive']) + '\nthis.scan = scanSensitive;', ctx);
+  const clean = { current_state: 'Requests arrive by email.', beads: [{ id: 'bd-1', title: 'Pilot from 2027-01-02 to 2027-03-31', updated: '2027-01-02', check: 'customer-request-portal-for-the-support-team works' }] };
+  assert.equal(ctx.scan(clean).length, 0, ctx.scan(clean).join("; "));
+  const bad = { beads: [{ id: 'bd-2', title: 'Email ana@example.com, call (555) 123-4567, budget $5,000' }],
+    lore: [{ id: '0001', decision: 'Use key ghp_abcdefghijklmnop1234 with password: hunter2 on 10.0.0.12' }] };
+  const hits = ctx.scan(bad).join('; ');
+  for (const k of ['email address in tasks bd-2', 'phone number in tasks bd-2', 'money amount in tasks bd-2', 'key or token in decisions 0001', 'password in decisions 0001', 'IP address in decisions 0001'])
+    assert.ok(hits.includes(k), k);
+});

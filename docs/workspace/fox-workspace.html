@@ -182,13 +182,32 @@ function stateBox(key, label) {
   t.addEventListener("change", () => { S[key] = t.value; touch(); });
   return el("div", {class: "card"}, el("h3", {}, label), t);
 }
+// Readiness: how far from the desired state, from four plain measures. Shown with its parts so nobody has to
+// trust a black-box number.
+function readiness() {
+  const pct = (a, b) => (b ? a / b : 1);
+  const doneMs = S.milestones.filter((m) => m.status === "done").length;
+  const answered = S.questions.filter((q) => q.a).length;
+  const openRisk = S.gaps.filter((g) => g.status !== "closed").reduce((n, g) => n + (g.severity === "high" ? 1 : g.severity === "medium" ? 0.5 : 0.2), 0);
+  const parts = [
+    ["Tasks done", 40, pct(S.beads.filter((b) => b.status === "closed").length, S.beads.length)],
+    ["Milestones done", 25, pct(doneMs, S.milestones.length)],
+    ["Questions answered", 15, pct(answered, S.questions.length)],
+    ["Risks under control", 20, Math.max(0, 1 - openRisk / Math.max(3, S.gaps.length))],
+  ];
+  const score = S.desired_state ? Math.round(parts.reduce((n, [, w, v]) => n + w * v, 0)) : null;
+  return {score, parts};
+}
 function overview() {
   const c = counts();
+  const r = readiness();
   return el("div", {},
     el("p", {}, S.project.goal || ""),
     el("div", {class: "grid"},
       ...[["Done", `${c.done}/${c.total}`], ["In progress", c.doing], ["Ready to start", c.ready], ["Blocked", c.stuck], ["Open " + L("gaps").toLowerCase(), c.gaps], ["Unanswered", c.questions]]
         .map(([k, v]) => el("div", {class: "card stat"}, el("b", {}, v), el("span", {class: "muted"}, k)))),
+    el("div", {class: "card"}, el("b", {}, r.score === null ? "Readiness: write the desired state below to get a score" : `Readiness ${r.score}%`),
+      el("div", {class: "muted"}, r.parts.map(([k, w, v]) => `${k} ${Math.round(v * 100)}% (×${w})`).join(" · "))),
     el("h2", {}, "Where we are and where we are going"),
     el("div", {class: "grid"}, stateBox("current_state", "Current state"), stateBox("desired_state", "Desired state")),
     readable());
@@ -226,16 +245,17 @@ function board() {
     cols.append(el("div", {class: "col"}, el("h3", {}, `${name} (${items.length})`), ...items.map((b) => el("div", {class: "card bead " + g},
       el("div", {}, el("b", {}, b.title)),
       el("div", {class: "muted"}, [b.id, b.owner, S.milestones.find((m) => m.id === b.milestone)?.title, b.deps?.length ? "needs " + b.deps.join(", ") : ""].filter(Boolean).join(" · ")),
+      b.check ? el("div", {class: "muted", title: "Acceptance check: how we know it's done"}, "✓ Done when: " + b.check) : null,
       el("div", {class: "row noprint"}, el("span", {class: "pill " + (b.priority === "high" ? "high" : b.priority === "low" ? "low" : "medium")}, b.priority || "normal"),
         el("button", {onclick: () => { b.status = NEXT[g]; b.updated = today(); touch(); }}, g === "done" ? "Reopen" : g === "doing" ? "Mark done" : "Start"))))));
   }
   const f = el("form", {class: "row noprint", onsubmit: (e) => {
     e.preventDefault(); const d = new FormData(f);
-    S.beads.push({id: "bd-" + Date.now().toString(36), title: d.get("t"), status: "open", priority: d.get("p"), milestone: d.get("m"), owner: d.get("o"), deps: [], created: today(), updated: today()}); touch();
+    S.beads.push({id: "bd-" + Date.now().toString(36), title: d.get("t"), status: "open", priority: d.get("p"), milestone: d.get("m"), owner: d.get("o"), check: d.get("k") || "", deps: [], created: today(), updated: today()}); touch();
   }}, el("input", {name: "t", type: "text", placeholder: "New " + L("bead").toLowerCase(), required: true}),
     el("select", {name: "p"}, ...["normal", "high", "low"].map((p) => el("option", {}, p))),
     el("select", {name: "m"}, el("option", {value: ""}, "No milestone"), ...S.milestones.map((m) => el("option", {value: m.id}, m.title))),
-    el("input", {name: "o", type: "text", placeholder: "Owner"}), el("button", {}, "Add"));
+    el("input", {name: "o", type: "text", placeholder: "Owner"}), el("input", {name: "k", type: "text", placeholder: "Done when… (acceptance check)"}), el("button", {}, "Add"));
   return el("div", {}, f, cols);
 }
 function table(rows, cols) {
@@ -247,7 +267,7 @@ function decisions() {
     e.preventDefault(); const d = new FormData(f);
     S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: d.get("t"), decision: d.get("d"), date: new Date().toISOString().slice(0, 10)}); touch();
   }}, el("div", {class: "row"}, el("input", {name: "t", type: "text", placeholder: "Decision title", required: true}), el("button", {}, "Record")), el("textarea", {name: "d", placeholder: "What we decided and why", required: true}));
-  return el("div", {}, table(S.lore, [["id", "#"], ["date", "Date"], ["title", "Title"], ["decision", "Decision"]]), f);
+  return el("div", {}, table(S.lore, [["id", "#"], ["date", "Date"], ["title", "Title"], ["decision", "Decision"], ["source", "Source"]]), f);
 }
 function risks() {
   const f = el("form", {class: "row noprint", onsubmit: (e) => {
@@ -294,6 +314,8 @@ const MODES = {
   idea: ["New idea", "I have a new idea (in my note, or ask me for it). Ask 3-5 follow-up questions to turn it into a proposal: the problem, who it is for, the smallest useful version, how we will know it worked, and the risks. Don't create tasks until I answer."],
   audit: ["Risk audit", "Audit the plan for missing dependencies, tasks with no owner, vague acceptance checks and risks with no way to close them. List the gaps, most important first, and ask a follow-up question to close each one."],
   schedule: ["Set a rhythm", "Help me set a working rhythm: which check-ins, reports and reviews should repeat, how often, on which day and who owns each. Return them in schedules_upsert."],
+  improve: ["Improve how we work", "Run a short retro: ask what slowed us down and what worked (2 questions), then propose at most 3 changes to how we work. Each change is either a new or improved skill (skills_upsert) or a decision (lore_append). Keep what works."],
+  share: ["Check before sharing", "I want to share this workspace. Run the share check: ask who it is going to, what they need from it, and what must not leave (client names, prices, personal data, credentials, internal disagreements). Then go through the project and, for each item that could be a problem, propose: keep, reword, or keep private. Refer to items by id; never repeat a secret in your answer. After I confirm, return a FOX_PATCH with the rewordings in the usual upserts and the ids to leave out in share_private."],
   review: ["Review", "Review the tasks, risks and decisions. List what is missing, blocked or unverified, most important first."],
   skill: ["Create a skill", "Help me turn something I repeat into a FOX skill. Ask what triggers it, the steps, what good output looks like and one example. Return it in skills_upsert: name in lowercase-with-hyphens, a description starting 'Use when', and 3-7 steps."],
   handoff: ["Hand off", "Compress this conversation into a handoff: record decisions in lore_append, answer closed questions, and write a short prompt I can paste to start a fresh chat."],
@@ -310,11 +332,11 @@ Rules:
 7. Finish with "Next:" and 2-3 short follow-up prompts I could type, most useful first.
 8. If I ask for a roundtable, answer as each persona in turn (Strategic lead, Architect, Project manager, Engineer, Reviewer), each building on the last.
 FOX_PATCH format (all keys optional):
-{"beads_upsert":[{"id":"bd-…","title":"","status":"open|in_progress|blocked|closed","priority":"high|normal|low","milestone":"M1","owner":"","deps":[]}],
+{"beads_upsert":[{"id":"bd-…","title":"","status":"open|in_progress|blocked|closed","priority":"high|normal|low","milestone":"M1","owner":"","deps":[],"check":"done when…"}],
  "milestones_upsert":[{"id":"M1","title":"","start":"YYYY-MM","end":"YYYY-MM","status":"todo|doing|done"}],
- "lore_append":[{"title":"","decision":""}], "gaps_upsert":[{"id":"G-01","severity":"high|medium|low","summary":"","closure_plan":"","status":"open|closed"}],
+ "lore_append":[{"title":"","decision":"","source":"who or what it came from"}], "gaps_upsert":[{"id":"G-01","severity":"high|medium|low","summary":"","closure_plan":"","status":"open|closed"}],
  "questions_upsert":[{"id":"Q-1","q":"","asked_by":"","options":[]}], "questions_answer":[{"id":"Q-1","a":""}],
- "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "schedules_upsert":[{"id":"S-1","what":"","mode":"checkin|report|review|roundtable","cadence":"daily|weekly|biweekly|monthly","day":"MO|TU|WE|TH|FR","time":"09:00","owner":""}], "reports_append":[{"title":"","body":"markdown"}],
+ "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "schedules_upsert":[{"id":"S-1","what":"","mode":"checkin|report|review|roundtable","cadence":"daily|weekly|biweekly|monthly","day":"MO|TU|WE|TH|FR","time":"09:00","owner":""}], "reports_append":[{"title":"","body":"markdown"}], "share_private":["ids of items to leave out of shared copies"], "share_public":["ids to include again"],
  "current_state":"", "desired_state":""}`;
 function slimState() {
   const active = new Set(["todo", "doing", "stuck"]);
@@ -367,7 +389,7 @@ function parsePatch(text) {
   const raw = (fenced ? fenced[1] : text).trim();
   const start = raw.indexOf("{"); if (start < 0) throw new Error("no JSON object found");
   const p = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1));
-  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append", "schedules_upsert"];
+  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append", "schedules_upsert", "share_private", "share_public"];
   for (const k of lists) if (p[k] !== undefined && !Array.isArray(p[k])) throw new Error(k + " must be a list");
   if (![...lists, "current_state", "desired_state"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
   return p;
@@ -375,7 +397,7 @@ function parsePatch(text) {
 function describe(p) {
   const n = (k) => (p[k] || []).length;
   return [`${n("beads_upsert")} ${L("beads").toLowerCase()}`, `${n("milestones_upsert")} milestones`, `${n("lore_append")} ${L("lore").toLowerCase()}`,
-    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`, `${n("schedules_upsert")} schedules`,
+    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`, `${n("schedules_upsert")} schedules`, `${n("share_private")} kept private`, `${n("share_public")} shared again`,
     p.current_state ? "current state" : "", p.desired_state ? "desired state" : ""].filter((x) => x && !x.startsWith("0 ")).join(" · ") || "nothing to change";
 }
 function upsert(list, items, clean) {
@@ -390,16 +412,17 @@ function upsert(list, items, clean) {
 function applyPatch(p) {
   upsert(S.beads, p.beads_upsert, (b) => ({id: TEXT(b.id, 40), title: TEXT(b.title, 200), status: GROUP[b.status] ? b.status : "open",
     priority: ["high", "normal", "low"].includes(b.priority) ? b.priority : "normal", milestone: TEXT(b.milestone, 40), owner: TEXT(b.owner, 80),
-    deps: Array.isArray(b.deps) ? b.deps.map((d) => TEXT(d, 40)).slice(0, 20) : []}));
+    deps: Array.isArray(b.deps) ? b.deps.map((d) => TEXT(d, 40)).slice(0, 20) : [], check: TEXT(b.check, 300)}));
   upsert(S.milestones, p.milestones_upsert, (m) => ({id: TEXT(m.id, 40), title: TEXT(m.title, 200), start: /^\d{4}-\d{2}$/.test(m.start) ? m.start : "",
     end: /^\d{4}-\d{2}$/.test(m.end) ? m.end : "", status: ["todo", "doing", "done"].includes(m.status) ? m.status : "todo"}));
   upsert(S.gaps, p.gaps_upsert, (g) => ({id: TEXT(g.id, 40), severity: ["high", "medium", "low"].includes(g.severity) ? g.severity : "medium",
     summary: TEXT(g.summary), closure_plan: TEXT(g.closure_plan), status: g.status === "closed" ? "closed" : "open"}));
   upsert(S.questions, p.questions_upsert, (q) => ({id: TEXT(q.id, 40), q: TEXT(q.q), asked_by: TEXT(q.asked_by, 80), options: Array.isArray(q.options) ? q.options.map((o) => TEXT(o, 60)).slice(0, 6) : [], a: ""}));
   for (const a of p.questions_answer || []) { const q = S.questions.find((x) => x.id === a.id); if (q) { q.a = TEXT(a.a, 2000); q.updated = today(); } }
-  for (const d of p.lore_append || []) if (TEXT(d.title)) S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: TEXT(d.title, 200), decision: TEXT(d.decision, 2000), date: new Date().toISOString().slice(0, 10)});
+  for (const d of p.lore_append || []) if (TEXT(d.title)) S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: TEXT(d.title, 200), decision: TEXT(d.decision, 2000), date: new Date().toISOString().slice(0, 10), source: TEXT(d.source, 120) || "chat"});
   S.skills ??= []; S.reports ??= []; S.schedules ??= [];
   upsert(S.schedules, p.schedules_upsert, cleanSchedule);
+  S.private = [...new Set([...(S.private || []), ...(p.share_private || []).map((x) => TEXT(x, 40))])].filter((x) => !(p.share_public || []).includes(x));
   for (const k of p.skills_upsert || []) {
     const name = TEXT(k.name, 40).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, ""); if (!name) continue;
     const skill = {name, description: TEXT(k.description, 300), steps: Array.isArray(k.steps) ? k.steps.map((x) => TEXT(x, 400)).filter(Boolean).slice(0, 15) : []};
@@ -496,6 +519,61 @@ function skills() {
       el("button", {type: "button", onclick: () => { (S.ui ??= {}).chatMode = "skill"; tab = "chat"; render(); }}, "Create one with an AI")));
   return el("div", {}, el("p", {class: "muted"}, "Skills are steps an AI follows the same way every time. Add them in Claude (Skills or a Project), a ChatGPT custom GPT or Project, a Gemini Gem, a Copilot agent, or a repo's .agents/skills/ folder."),
     el("div", {class: "grid"}, ...cards), f);
+}
+
+// ───────────────────────── share check ─────────────────────────
+// Shared copies carry only what the receiver needs. You choose sections, items can be kept private (by hand or
+// from an AI share check), and a scan flags text that looks sensitive before anything leaves.
+const SECTIONS = [["beads", "Tasks"], ["milestones", "Roadmap"], ["lore", "Decisions"], ["gaps", "Risks"], ["questions", "Questions"],
+  ["reports", "Reports"], ["skills", "Skills"], ["schedules", "Team rhythm"], ["state", "Current and desired state"], ["checkins", "Activity log"]];
+const SENSITIVE = [["email address", /[\w.+-]+@[\w-]+\.[a-z]{2,}/i], ["phone number", /(?<![\d-])(?:\+\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\d-])/],
+  ["money amount", /[$€£]\s?\d|\b\d[\d,.]*\s?(usd|eur|gbp)\b/i], ["key or token", /\b(sk|pk|ghp|gho|xox[abp]|AKIA)[-_A-Za-z0-9]{10,}|\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{32,}\b/],
+  ["password", /pass(word|code)?\s*[:=]/i], ["IP address", /\b\d{1,3}(\.\d{1,3}){3}\b/]];
+const TEXT_FIELDS = ["title", "summary", "q", "a", "decision", "closure_plan", "body", "steps", "what", "owner", "check", "description", "note"];
+const itemId = (x) => x.id || x.name;
+const itemName = (x) => x.title || x.summary || x.q || x.what || x.name || x.id;
+function shareSettings() { const d = {hideOwners: false}; for (const [k] of SECTIONS) d[k] = !["checkins", "schedules"].includes(k); return {...d, ...(S.ui?.share || {})}; }
+function shareState() {
+  const o = shareSettings(), priv = new Set(S.private || []);
+  const keep = (k) => (o[k] ? (S[k] || []).filter((x) => !priv.has(itemId(x))) : []);
+  const out = {...S, ui: {labels: S.ui?.labels}, team: [], private: [], beads: keep("beads"), milestones: keep("milestones"), lore: keep("lore"), gaps: keep("gaps"),
+    questions: keep("questions"), reports: keep("reports"), skills: keep("skills"), schedules: keep("schedules"), checkins: o.checkins ? S.checkins : [],
+    current_state: o.state ? S.current_state : "", desired_state: o.state ? S.desired_state : "",
+    shared: {by: me(), on: today(), left_out: priv.size}};
+  const ids = new Set(out.beads.map((b) => b.id));
+  out.beads = out.beads.map((b) => ({...b, deps: (b.deps || []).filter((d) => ids.has(d)), ...(o.hideOwners ? {owner: ""} : {})}));
+  if (o.hideOwners) out.schedules = out.schedules.map((k) => ({...k, owner: ""}));
+  return out;
+}
+function scanSensitive(st) {
+  const hits = [];
+  const look = (where, text) => { for (const [kind, re] of SENSITIVE) if (re.test(String(text || ""))) hits.push(`${kind} in ${where}`); };
+  look("current state", st.current_state); look("desired state", st.desired_state); look("project goal", st.project?.goal);
+  for (const [k, label] of SECTIONS) for (const x of st[k] || []) look(`${label.toLowerCase()} ${itemId(x) || ""}`.trim(), TEXT_FIELDS.map((f) => [].concat(x[f] ?? []).join(" ")).join(" | "));
+  return [...new Set(hits)];
+}
+function shareCard() {
+  const o = shareSettings();
+  const set = (k, v) => { ((S.ui ??= {}).share ??= {})[k] = v; dirty = true; render(); };
+  const st = shareState(), hits = scanSensitive(st);
+  const all = SECTIONS.filter(([k]) => Array.isArray(S[k]) && k !== "checkins").flatMap(([k, label]) => S[k].map((x) => [itemId(x), `${label}: ${itemName(x)}`])).filter(([id]) => id);
+  const pickItem = el("select", {}, el("option", {value: ""}, "Keep an item private…"), ...all.filter(([id]) => !(S.private || []).includes(id)).map(([id, n]) => el("option", {value: id}, n.slice(0, 80))));
+  pickItem.addEventListener("change", () => { if (pickItem.value) { S.private = [...(S.private || []), pickItem.value]; touch(); } });
+  return el("div", {class: "card"}, el("h3", {}, "Prepare to share"),
+    el("p", {class: "muted"}, "Shared copies only carry what you tick here. Your name, team list and private items stay with you."),
+    el("div", {class: "row"}, ...SECTIONS.map(([k, label]) => { const c = el("input", {type: "checkbox", checked: o[k]}); c.addEventListener("change", () => set(k, c.checked)); return el("label", {class: "row"}, c, label); }),
+      (() => { const c = el("input", {type: "checkbox", checked: o.hideOwners}); c.addEventListener("change", () => set("hideOwners", c.checked)); return el("label", {class: "row"}, c, "Hide owners' names"); })()),
+    el("div", {class: "row"}, pickItem, ...(S.private || []).map((id) => el("button", {title: "Share this again", onclick: () => { S.private = S.private.filter((x) => x !== id); touch(); }}, "🔒 " + (all.find(([x]) => x === id)?.[1] || id) + " ✕"))),
+    el("p", {class: hits.length ? "medium" : "muted"}, hits.length ? "Check before sending: " + hits.join("; ") + ". Reword it, keep it private, or untick the section." : "Nothing in the shared copy looks like contact details, money, keys or passwords."),
+    el("p", {class: "muted"}, `The shared copy has ${st.beads.length} tasks, ${st.lore.length} decisions, ${st.gaps.length} risks and ${st.questions.length} questions.`),
+    el("div", {class: "row"}, el("button", {onclick: () => { (S.ui ??= {}).chatMode = "share"; tab = "chat"; render(); }}, "Review with an AI first"),
+      el("button", {onclick: () => downloadText(JSON.stringify(st, null, 1), fileName().replace(/\.html$/, "-share-preview.json"), "application/json")}, "Preview what's shared")));
+}
+function downloadShare(mate) {
+  const json = JSON.stringify(shareState(), null, 1).replaceAll("<", "\\u003c");
+  const html = TEMPLATE.replace(STATE_TAG, (_, a, b) => a + "\n" + json + "\n" + b);
+  downloadText(html, fileName().replace(/\.html$/, mate ? `-for-${mate.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html` : "-shared.html"), "text/html");
+  S.checkins.push({at: new Date().toISOString(), note: "Shared a copy" + (mate ? " with " + mate : "")}); touch();
 }
 
 // ───────────────────────── team ─────────────────────────
@@ -600,10 +678,11 @@ function team() {
   return el("div", {},
     el("div", {class: "card"}, el("h3", {}, "You and your team"), el("div", {class: "row"}, el("label", {}, "Your name ", name)),
       el("p", {class: "muted"}, S.team.map((t) => t.name + (t.role ? ` (${t.role})` : "")).join(", ") || "No teammates yet."), addMate),
+    shareCard(),
     el("div", {class: "card"}, el("h3", {}, "Share with a teammate"),
-      el("p", {class: "muted"}, "Send them this page and a short message. They work in their own AI chat, then send the page back for you to merge."),
+      el("p", {class: "muted"}, "Sends the copy you prepared above, with a short message. They work in their own AI chat, then send the page back for you to merge."),
       el("div", {class: "row"}, mate,
-        el("button", {class: "primary", onclick: () => { S.checkins.push({at: new Date().toISOString(), note: "Shared a copy" + (mate.value ? " with " + mate.value : "")}); download(); }}, "Download copy to send"),
+        el("button", {class: "primary", onclick: () => downloadShare(mate.value)}, "Download copy to send"),
         el("button", {onclick: () => copyText(invite(mate.value), "Invite message copied. Attach the downloaded page and send.")}, "Copy invite message"),
         el("button", {onclick: seal}, "Sealed copy (passphrase)"))),
     el("div", {class: "card"}, el("h3", {}, "Merge a teammate's copy"),
@@ -631,7 +710,7 @@ function readable() {
 const TABS = [["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
   ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["team", () => "Team", team], ["chat", () => "Chat", chat]];
 function render() {
-  $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · FOX workspace";
+  $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · " + (S.brand?.product || "FOX") + " workspace";
   const c = counts(); $("summary").textContent = `${c.done}/${c.total} done · ${c.ready} ready · ${c.gaps} open ${L("gaps").toLowerCase()}`;
   $("tabs").replaceChildren(...TABS.map(([id, name]) => el("button", {role: "tab", "aria-selected": tab === id, onclick: () => { tab = id; render(); }}, name())));
   $("view").replaceChildren(TABS.find(([id]) => id === tab)[2]());
@@ -643,6 +722,15 @@ try {
   const draft = localStorage.getItem("fox-workspace-draft:" + S.project.name);
   if (draft && JSON.parse(draft).project?.updated > S.project.updated) toast("A newer unsaved draft exists in this browser. Changes you make now replace it.");
 } catch {}
+// White-label: a repo's fox.config.yaml (via `fox workspace`) can rename the page and set its colours.
+function applyBrand() {
+  const b = S.brand || {};
+  const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
+  if (hex(b.primary)) document.documentElement.style.setProperty("--fox", b.primary);
+  if (hex(b.accent)) document.documentElement.style.setProperty("--amber", b.accent);
+  if (b.show_powered_by === false) document.querySelectorAll("header a[href^='" + REPO + "']").forEach((a) => a.remove());
+}
+applyBrand();
 if (S.sealed) unlockScreen(S.sealed); else render();
 </script>
 </body>

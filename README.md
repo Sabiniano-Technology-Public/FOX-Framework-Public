@@ -61,7 +61,9 @@ How we work:
 8. Finish every answer with "Next:" and 2-3 short follow-up prompts I could type.
 9. Commands I can type any time: "check in", "status report", "update report since <date>", "plan", "review", "risk audit",
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
-   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "create a skill", "hand off", "token saver on/off".
+   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
+   must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
+   "create a skill", "hand off", "token saver on/off". Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
@@ -79,6 +81,8 @@ Type these in the same chat, or paste them into a new one together with your wor
 | Plan or re-plan | `plan the next milestone as small tasks with owners` |
 | Find problems | `review: what is missing, blocked or unverified?` |
 | Make something repeatable | `create a skill for <task you repeat>` |
+| Before you send it to anyone | `check before sharing` |
+| Fix how the team works | `improve how we work` |
 | Shorter answers | `token saver on` |
 | Chat getting long | `hand off` (then paste the result into a new chat) |
 | Bring a repo into chat | `Here is my FOX workspace page / HANDOFF.md. Onboard me and check in.` |
@@ -105,6 +109,8 @@ works in chat apps, in the workspace page and in coding agents.
 | [`fox-team`](chat/skills/fox-team/SKILL.md) | Run a roundtable: Strategic lead, Architect, Project manager, Engineer and Reviewer take turns |
 | [`fox-schedule`](chat/skills/fox-schedule/SKILL.md) | Set a repeating rhythm of check-ins, reports and reviews |
 | [`fox-collaborate`](chat/skills/fox-collaborate/SKILL.md) | Bring in teammates and combine their updates |
+| [`fox-share-check`](chat/skills/fox-share-check/SKILL.md) | Before sharing: who it's for, what must not leave, keep/reword/private for each item |
+| [`fox-improve`](chat/skills/fox-improve/SKILL.md) | A short retro that turns lessons into skills or rules |
 
 Coding agents get the same ideas as repo skills: [`fox-report`](.agents/skills/fox-report/SKILL.md) and
 [`fox-team`](.agents/skills/fox-team/SKILL.md) (personas as subagents, with a separate reviewer).
@@ -113,15 +119,18 @@ Coding agents get the same ideas as repo skills: [`fox-report`](.agents/skills/f
 
 Everyone works in their own AI chat; one HTML page carries the project between you.
 
-1. **Share:** workspace page → **Team** → *Download copy to send* and *Copy invite message* (it links this repo).
-   Use *Sealed copy* for anything confidential.
-2. **Work:** your teammate opens the page, picks a mode in **Chat** (Check in, New idea, Team roundtable…), opens
+1. **Prepare:** **Team → Prepare to share**: choose the sections, keep single items private, hide owners' names. A
+   scan flags anything that looks like contact details, money, keys or passwords. Type `check before sharing` in
+   your AI chat to review it together first.
+2. **Share:** *Download copy to send* and *Copy invite message* (it links this repo). Use *Sealed copy* for
+   anything confidential.
+3. **Work:** your teammate opens the page, picks a mode in **Chat** (Check in, New idea, Team roundtable…), opens
    their own AI app, pastes the answer back and saves.
-3. **Merge:** **Team → Merge a teammate's copy** shows what changes before you apply it. The newer change wins and
+4. **Merge:** **Team → Merge a teammate's copy** shows what changes before you apply it. The newer change wins and
    your newer edits are kept.
-4. **Report:** **Reports** builds a status report or an update report (what changed since a date). Download it, or
+5. **Report:** **Reports** builds a status report or an update report (what changed since a date). Download it, or
    *Copy as Teams card* for Microsoft Teams.
-5. **Rhythm:** **Team rhythm** turns repeating check-ins and reports into calendar events, or prompts for AI apps
+6. **Rhythm:** **Team rhythm** turns repeating check-ins and reports into calendar events, or prompts for AI apps
    that support scheduled tasks. In a repo, the opt-in `FOX scheduled report` workflow builds the Friday report.
 
 ## Chat, page and repo: one project
@@ -130,6 +139,7 @@ Everyone works in their own AI chat; one HTML page carries the project between y
 |---|---|---|
 | Only a chat app | The prompt above | Paste `FOX_PATCH` into the workspace page; save the page |
 | The workspace page | **Chat → Open Claude / ChatGPT / Gemini / Copilot** | The page copies your project into the prompt |
+| A terminal and a repo | `./bin/fox onboard`, then `./bin/fox checkin` as you go | `./bin/fox sync` rebuilds the page and chat pack (git-ignored `*.local` files) |
 | A Git repo | [`fox init` or `fox bootstrap`](#install) | `./bin/fox workspace` makes the page from the repo; `./bin/fox chat-import patch.json --apply` brings chat changes back |
 | A chat app you set up once | `./bin/fox chat-pack` | Add `CHAT_SYSTEM.md` as instructions and `KNOWLEDGE_SNAPSHOT.md` as knowledge |
 | A manager who wants updates | `./bin/fox report update --since 2027-01-01` | Or the workspace page's **Reports** tab |

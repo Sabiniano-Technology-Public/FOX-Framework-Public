@@ -113,7 +113,7 @@ export function workspace(args = [], cwd = ROOT) {
 }
 
 // ───────────────────────── chat → repo ─────────────────────────
-const LISTS = ['beads_upsert', 'milestones_upsert', 'lore_append', 'gaps_upsert', 'questions_upsert', 'questions_answer', 'skills_upsert', 'reports_append'];
+const LISTS = ['beads_upsert', 'milestones_upsert', 'lore_append', 'gaps_upsert', 'questions_upsert', 'questions_answer', 'skills_upsert', 'reports_append', 'schedules_upsert', 'share_private', 'share_public'];
 
 export function parsePatch(text) {
   const fenced = text.match(/```(?:json|FOX_PATCH)?\s*([\s\S]*?)```/i);
@@ -183,6 +183,7 @@ export function applyPatch(patch, { apply = false, force = false, origin = 'chat
     plan.push(`skill ${name}: ${exists ? 'replace' : 'add'}`);
   }
   for (const r of patch.reports_append || []) if (r.body) plan.push(`report: ${txt(r.title || 'Report', 80)}`);
+  if (patch.share_private?.length || patch.share_public?.length || patch.schedules_upsert?.length) held.push('share_private, share_public and schedules_upsert apply in the workspace page, not the repo');
   if (patch.current_state) plan.push('current state');
   if (patch.desired_state) plan.push('desired state');
   if (!apply) return { ok: true, applied: false, changes: plan, held, next: plan.length ? 'Rerun with --apply to write these changes.' : 'Nothing to change.' };
