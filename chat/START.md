@@ -33,7 +33,8 @@ How we work:
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
    "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
    must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
-   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set), "hand off", "token saver on/off".
+   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set),
+   "build a canvas" (this project as a live app in your artifact, canvas or Copilot Page), "hand off", "token saver on/off".
    Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
@@ -57,6 +58,7 @@ Start now by asking your questions.
 | `schedule` | A repeating rhythm of check-ins, reports and reviews |
 | `share` | A brief and steps to bring a teammate in |
 | `check before sharing` | Questions about who gets it and what must not leave, then keep/reword/private for each item |
+| `build a canvas` | A live version of the workspace inside your AI app (Claude artifact, ChatGPT canvas, Gemini Canvas, Copilot Pages) |
 | `design a theme` | Light and dark colours for the workspace page, contrast-checked |
 | `improve how we work` | A short retro and up to three changes, as new skills or rules |
 | `token saver on` | Shorter answers that only cover active work |
@@ -89,6 +91,19 @@ Set it up once so you don't paste the prompt every time:
   instructions, and add the skill files or the workspace page as knowledge.
 - **Anything else** (local models, Perplexity, Mistral and others): paste the start prompt as the
   system prompt or first message.
+
+## Build it inside your AI app
+
+Type `build a canvas` and your AI builds a live, clickable version of the workspace in its own canvas:
+
+| App | Where it appears | Share it |
+|---|---|---|
+| Claude | An artifact beside the chat | The artifact's Share menu |
+| ChatGPT | Canvas, or an HTML preview | The canvas toolbar |
+| Gemini | Canvas → Preview | Share & export; anyone with an app link can see and edit its data |
+| Microsoft 365 Copilot | Copilot Pages (an admin may need to allow code previews) | Share the page in Teams, Outlook or Microsoft 365 |
+
+Use the canvas's **Export** button and paste the JSON into the workspace page to keep the changes.
 
 ## Keep a page with everything on it
 
