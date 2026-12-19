@@ -60,3 +60,26 @@ test('sealed copies round-trip with the right passphrase and fail with a wrong o
   assert.equal(new TextDecoder().decode(pt), '{"ok":true}');
   await assert.rejects(crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await keyFrom('the wrong passphrase', salt), ct));
 });
+
+test('page offers reports, skills and the chat modes people type', () => {
+  for (const mode of ['start', 'checkin', 'report', 'skill', 'handoff']) assert.match(script, new RegExp(`\\b${mode}: \\[`));
+  assert.match(script, /\["reports", \(\) => "Reports", reports\]/);
+  assert.match(script, /\["skills", \(\) => "Skills", skills\]/);
+  assert.match(script, /skills_upsert/);
+  assert.doesNotMatch(html, /TS365|True Source/i, 'FOX is generic');
+});
+
+test('chat kit: start prompt and every chat skill have the fields assistants need', () => {
+  const root = fileURLToPath(new URL('../chat/', import.meta.url));
+  const start = fs.readFileSync(root + 'START.md', 'utf8');
+  assert.match(start, /```text\n[\s\S]*FOX_PATCH[\s\S]*```/, 'start prompt is a copyable block with the patch format');
+  const skills = fs.readdirSync(root + 'skills');
+  assert.ok(skills.length >= 5);
+  for (const name of skills) {
+    const md = fs.readFileSync(`${root}skills/${name}/SKILL.md`, 'utf8');
+    const fm = md.match(/^---\nname: ([a-z0-9-]+)\ndescription: (Use when .+)\n---\n/);
+    assert.ok(fm, `${name} has name and a "Use when" description`);
+    assert.equal(fm[1], name, `${name} folder matches its name`);
+    assert.match(start + md, new RegExp(name.replace('fox-', '')), `${name} is reachable`);
+  }
+});
