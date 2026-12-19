@@ -41,7 +41,8 @@ details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;fo
   <h1 id="title">FOX workspace</h1>
   <span id="summary" class="muted"></span>
   <span class="grow"></span>
-  <label class="row muted">Labels <select id="labels"><option value="fox">FOX</option><option value="plain">Plain</option></select></label>
+  <a class="muted" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="FOX framework: prompts, skills and docs">FOX framework ↗</a>
+  <label class="row muted">Labels <select id="labels"><option value="plain">Plain</option><option value="fox">FOX</option></select></label>
   <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
   <button id="download" title="Download this workspace as one HTML file">Download</button>
   <button id="seal" title="Download a copy that needs a passphrase to open (AES-256-GCM)">Seal copy</button>
@@ -76,6 +77,8 @@ details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;fo
   {"id":"tech","name":"Technical lead","focus":"Architecture, risk and the simplest thing that works. Challenges new dependencies."},
   {"id":"pm","name":"Project manager","focus":"Scope, owners, dates and dependencies. Breaks work into small tasks."},
   {"id":"qa","name":"Reviewer","focus":"Acceptance checks, evidence and what could fail. Never approves its own work."}],
+ "skills":[{"name":"weekly-report","description":"Use when it is Friday and the team needs a status update.","steps":["Generate the status report from the Reports tab.","Add one line on what needs a decision.","Send it to the project owner."]}],
+ "reports":[],
  "checkins":[]}
 </script>
 <script>
@@ -97,7 +100,7 @@ const LABELS = {
   fox: {beads: "Beads", bead: "Bead", scouts: "Scouts", lore: "Lore", gaps: "Gaps", questions: "Scent trails", milestones: "Milestones", den: "The Den"},
   plain: {beads: "Tasks", bead: "Task", scouts: "Proposals", lore: "Decisions", gaps: "Risks", questions: "Open questions", milestones: "Milestones", den: "Rules"},
 };
-const L = (k) => LABELS[S.ui?.labels ?? "fox"][k] ?? k;
+const L = (k) => LABELS[S.ui?.labels ?? "plain"][k] ?? k;
 const GROUP = {open: "todo", ready: "todo", planned: "todo", in_progress: "doing", in_review: "doing", blocked: "stuck", hold: "stuck", closed: "done"};
 const COLS = [["todo", "To do"], ["doing", "In progress"], ["stuck", "Blocked"], ["done", "Done"]];
 const NEXT = {todo: "in_progress", doing: "closed", stuck: "in_progress", done: "open"};
@@ -260,8 +263,8 @@ function questions() {
   }}, el("input", {name: "q", type: "text", placeholder: "New question", required: true, style: "flex:1"}), el("button", {}, "Add"));
   const onboard = el("button", {class: "noprint", onclick: () => {
     for (const q of ONBOARDING) if (!S.questions.some((x) => x.id === q.id)) S.questions.push({...q, a: ""});
-    touch(); toast("Onboarding questions added. Answer them here, or use Chat → Intake to be interviewed.");
-  }}, "Start onboarding");
+    touch(); toast("Starter questions added. Answer them here, or use Chat → Start a project to be interviewed.");
+  }}, "Start a project");
   const copy = el("button", {class: "noprint", onclick: () => copyText(S.questions.filter((q) => q.a).map((q) => `${q.q}\n→ ${q.a}`).join("\n\n"), "Answers copied. Paste them into your chat.")}, "Copy answers for chat");
   return el("div", {}, el("div", {class: "row"}, onboard, copy), el("div", {class: "grid"}, ...list), f);
 }
@@ -276,14 +279,16 @@ const ONBOARDING = [
 
 // ───────────────────────── chat ─────────────────────────
 const MODES = {
-  intake: "Interview me: ask 4 short clarifying questions (goal, users, constraints, deadline) before proposing anything. Return them as questions_upsert with options.",
-  plan: "Turn the goal and answers into milestones and small tasks with owners and dependencies. Flag the riskiest assumption.",
-  review: "Review the current tasks, risks and decisions. List what is missing, blocked or unverified, most important first.",
-  standup: "Write a 5-line status: done, in progress, blocked, next, decision needed.",
-  checkin: "Run a check-in: ask me what changed since the last check-in, what is blocked and what I need decided. Update tasks and questions from my answers.",
-  handoff: "Compress this conversation into a handoff: record decisions as lore_append, close answered questions, and write a short prompt I can start a fresh chat with.",
+  start: ["Start a project", "Onboard me to a new or existing project. Ask at most 5 short questions in one round (goal, who uses it and who decides, deadline, constraints, how we will know it worked), each with 2-4 suggested answers. After I answer, return a one-paragraph brief, current and desired state, 2-4 milestones and the first 5-8 small tasks with owners and dependencies."],
+  plan: ["Plan the work", "Turn the goal and answers into milestones and small tasks with owners and dependencies. Flag the riskiest assumption as a risk."],
+  checkin: ["Check in", "Run a check-in: ask what changed since the last check-in, what is blocked and what needs a decision. Update tasks, risks and questions from my answers."],
+  report: ["Write a report", "Write a status report for the project owner: headline (on track / at risk / off track and why), done, in progress, blocked, next, decisions needed, top risks. Under 200 words. Put it in reports_append too."],
+  review: ["Review", "Review the tasks, risks and decisions. List what is missing, blocked or unverified, most important first."],
+  skill: ["Create a skill", "Help me turn something I repeat into a FOX skill. Ask what triggers it, the steps, what good output looks like and one example. Return it in skills_upsert: name in lowercase-with-hyphens, a description starting 'Use when', and 3-7 steps."],
+  handoff: ["Hand off", "Compress this conversation into a handoff: record decisions in lore_append, answer closed questions, and write a short prompt I can paste to start a fresh chat."],
 };
 const RULES = `You are working inside FOX (Focus Orchestration & eXecution) in chat-only mode. There is no repository: the JSON below is the whole project.
+Framework, prompts and skills: https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public (chat skills are in chat/skills/). If you can open links and a skill fits, read it and follow it; if you can't, these rules are enough.
 Rules:
 1. Ask before you assume. If goal, users, constraints or deadline are unclear, ask 2-4 short questions first.
 2. Smallest thing that works. Before suggesting anything new, check in order: can we skip it, change an existing step, use a tool we already have, use something standard? Only then propose something new, and say why.
@@ -296,17 +301,18 @@ FOX_PATCH format (all keys optional):
  "milestones_upsert":[{"id":"M1","title":"","start":"YYYY-MM","end":"YYYY-MM","status":"todo|doing|done"}],
  "lore_append":[{"title":"","decision":""}], "gaps_upsert":[{"id":"G-01","severity":"high|medium|low","summary":"","closure_plan":"","status":"open|closed"}],
  "questions_upsert":[{"id":"Q-1","q":"","asked_by":"","options":[]}], "questions_answer":[{"id":"Q-1","a":""}],
+ "skills_upsert":[{"name":"weekly-report","description":"Use when …","steps":[""]}], "reports_append":[{"title":"","body":"markdown"}],
  "current_state":"", "desired_state":""}`;
 function slimState() {
   const active = new Set(["todo", "doing", "stuck"]);
   return {project: S.project, current_state: S.current_state, desired_state: S.desired_state, milestones: S.milestones.filter((m) => m.status !== "done"),
     beads: S.beads.filter((b) => active.has(GROUP[b.status])).map(({id, title, status, milestone, owner, deps}) => ({id, title, status, milestone, owner, deps})),
-    gaps: S.gaps.filter((g) => g.status !== "closed"), questions: S.questions.filter((q) => !q.a), lore: S.lore.slice(-3).map(({id, title}) => ({id, title}))};
+    gaps: S.gaps.filter((g) => g.status !== "closed"), questions: S.questions.filter((q) => !q.a), lore: S.lore.slice(-3).map(({id, title}) => ({id, title})), skills: (S.skills || []).map((k) => k.name)};
 }
 function buildPrompt(mode, persona, saver) {
   const p = S.personas.find((x) => x.id === persona);
   const state = saver ? slimState() : S;
-  return [RULES, p ? `\nAct as the ${p.name}. ${p.focus}` : "", `\nTask: ${MODES[mode]}`,
+  return [RULES, p ? `\nAct as the ${p.name}. ${p.focus}` : "", `\nTask: ${MODES[mode][1]}`,
     saver ? "\nToken saver: only active work is included below. Answer in under 150 words plus the FOX_PATCH." : "",
     `\nProject state (${saver ? "active items" : "full"}):\n\`\`\`json\n${JSON.stringify(state)}\n\`\`\``].join("\n");
 }
@@ -316,7 +322,8 @@ async function copyText(text, msg) {
 }
 const CHATS = [["Claude", "https://claude.ai/new"], ["ChatGPT", "https://chatgpt.com/"], ["Gemini", "https://gemini.google.com/app"], ["Copilot", "https://m365.cloud.microsoft/chat"]];
 function chat() {
-  const mode = el("select", {}, ...Object.keys(MODES).map((m) => el("option", {value: m}, m[0].toUpperCase() + m.slice(1))));
+  const mode = el("select", {}, ...Object.entries(MODES).map(([m, [label]]) => el("option", {value: m, selected: m === S.ui?.chatMode}, label)));
+  mode.addEventListener("change", () => { (S.ui ??= {}).chatMode = mode.value; });
   const persona = el("select", {}, el("option", {value: ""}, "No persona"), ...S.personas.map((p) => el("option", {value: p.id}, p.name)));
   const saver = el("input", {type: "checkbox", checked: S.ui?.tokenSaver ?? true});
   saver.addEventListener("change", () => { (S.ui ??= {}).tokenSaver = saver.checked; });
@@ -343,7 +350,7 @@ function parsePatch(text) {
   const raw = (fenced ? fenced[1] : text).trim();
   const start = raw.indexOf("{"); if (start < 0) throw new Error("no JSON object found");
   const p = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1));
-  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer"];
+  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append"];
   for (const k of lists) if (p[k] !== undefined && !Array.isArray(p[k])) throw new Error(k + " must be a list");
   if (![...lists, "current_state", "desired_state"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
   return p;
@@ -351,7 +358,7 @@ function parsePatch(text) {
 function describe(p) {
   const n = (k) => (p[k] || []).length;
   return [`${n("beads_upsert")} ${L("beads").toLowerCase()}`, `${n("milestones_upsert")} milestones`, `${n("lore_append")} ${L("lore").toLowerCase()}`,
-    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`,
+    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`, `${n("skills_upsert")} skills`, `${n("reports_append")} reports`,
     p.current_state ? "current state" : "", p.desired_state ? "desired state" : ""].filter((x) => x && !x.startsWith("0 ")).join(" · ") || "nothing to change";
 }
 function upsert(list, items, clean) {
@@ -372,10 +379,68 @@ function applyPatch(p) {
   upsert(S.questions, p.questions_upsert, (q) => ({id: TEXT(q.id, 40), q: TEXT(q.q), asked_by: TEXT(q.asked_by, 80), options: Array.isArray(q.options) ? q.options.map((o) => TEXT(o, 60)).slice(0, 6) : [], a: ""}));
   for (const a of p.questions_answer || []) { const q = S.questions.find((x) => x.id === a.id); if (q) q.a = TEXT(a.a, 2000); }
   for (const d of p.lore_append || []) if (TEXT(d.title)) S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: TEXT(d.title, 200), decision: TEXT(d.decision, 2000), date: new Date().toISOString().slice(0, 10)});
+  S.skills ??= []; S.reports ??= [];
+  for (const k of p.skills_upsert || []) {
+    const name = TEXT(k.name, 40).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, ""); if (!name) continue;
+    const skill = {name, description: TEXT(k.description, 300), steps: Array.isArray(k.steps) ? k.steps.map((x) => TEXT(x, 400)).filter(Boolean).slice(0, 15) : []};
+    const i = S.skills.findIndex((x) => x.name === name); if (i >= 0) S.skills[i] = skill; else S.skills.push(skill);
+  }
+  for (const r of p.reports_append || []) if (TEXT(r.body)) S.reports.push({title: TEXT(r.title, 200) || "Report", body: TEXT(r.body, 20000), date: new Date().toISOString().slice(0, 10)});
   if (typeof p.current_state === "string" && p.current_state) S.current_state = TEXT(p.current_state, 4000);
   if (typeof p.desired_state === "string" && p.desired_state) S.desired_state = TEXT(p.desired_state, 4000);
   S.checkins.push({at: new Date().toISOString(), note: "Applied chat patch: " + describe(p)});
   touch();
+}
+
+// ───────────────────────── reports ─────────────────────────
+// Built here from the project data, no AI needed. "Write a report" in Chat asks an assistant for a written one.
+function statusReport() {
+  const by = (g) => S.beads.filter((b) => GROUP[b.status] === g);
+  const c = counts(), openGaps = S.gaps.filter((g) => g.status !== "closed");
+  const headline = c.stuck || openGaps.some((g) => g.severity === "high") ? "At risk" : "On track";
+  const list = (xs, f) => xs.length ? xs.map((x) => "- " + f(x)).join("\n") : "- none";
+  const who = (b) => b.title + (b.owner ? ` (${b.owner})` : "");
+  return [`# ${S.project.name}: status ${new Date().toISOString().slice(0, 10)}`, "", `**${headline}.** ${c.done} of ${c.total} tasks done, ${c.doing} in progress, ${c.stuck} blocked.`, "",
+    "## Done", list(by("done").slice(-5), who), "", "## In progress", list(by("doing"), who), "", "## Blocked", list(by("stuck"), who), "",
+    "## Next up", list(readyBeads().slice(0, 5), who), "", "## Milestones", list(S.milestones, (m) => `${m.title}: ${m.status} (${m.start || "?"} to ${m.end || m.start || "?"})`), "",
+    "## Risks", list(openGaps, (g) => `[${g.severity}] ${g.summary}${g.closure_plan ? " → " + g.closure_plan : ""}`), "",
+    "## Decisions needed", list(S.questions.filter((q) => !q.a), (q) => q.q), "", "## Recent decisions", list(S.lore.slice(-3), (d) => `${d.title}: ${d.decision}`)].join("\n");
+}
+function downloadText(text, name, type = "text/markdown") { const a = el("a", {href: URL.createObjectURL(new Blob([text], {type})), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+function reports() {
+  const out = el("textarea", {style: "min-height:16rem;font-family:ui-monospace,monospace"}); out.value = statusReport();
+  const saved = (S.reports || []).slice().reverse().map((r) => el("details", {class: "card"}, el("summary", {}, `${r.date} · ${r.title}`),
+    el("pre", {style: "white-space:pre-wrap"}, r.body), el("button", {onclick: () => copyText(r.body, "Report copied.")}, "Copy")));
+  return el("div", {},
+    el("div", {class: "card"}, el("h3", {}, "Status report (built from this workspace)"), out,
+      el("div", {class: "row noprint"}, el("button", {class: "primary", onclick: () => copyText(out.value, "Report copied. Paste it into email, Teams, Slack or a doc.")}, "Copy"),
+        el("button", {onclick: () => downloadText(out.value, fileName().replace(/\.html$/, "-status.md"))}, "Download .md"),
+        el("button", {onclick: () => { (S.reports ??= []).push({title: "Status report", body: out.value, date: new Date().toISOString().slice(0, 10)}); touch(); }}, "Keep in workspace"),
+        el("button", {onclick: () => { (S.ui ??= {}).chatMode = "report"; tab = "chat"; render(); }}, "Have an AI write it"))),
+    el("h3", {}, "Saved reports"), saved.length ? saved : el("p", {class: "muted"}, "None yet."));
+}
+
+// ───────────────────────── skills ─────────────────────────
+// A skill is a reusable instruction set (SKILL.md format) that Claude, ChatGPT, Gemini, Copilot or a coding agent can follow.
+function skillMd(k) {
+  return `---\nname: ${k.name}\ndescription: ${(k.description || "").replace(/\n/g, " ")}\n---\n\n# ${k.name}\n\n## When to use\n${k.description || ""}\n\n## Steps\n${k.steps.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\n## Output\nEnd with a FOX_PATCH if the project changed. See the FOX framework: https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public\n`;
+}
+function skills() {
+  S.skills ??= [];
+  const cards = S.skills.map((k) => el("div", {class: "card"}, el("b", {}, k.name), el("div", {class: "muted"}, k.description),
+    el("ol", {}, ...k.steps.map((x) => el("li", {}, x))),
+    el("div", {class: "row noprint"}, el("button", {onclick: () => copyText(skillMd(k), "SKILL.md copied.")}, "Copy SKILL.md"),
+      el("button", {onclick: () => downloadText(skillMd(k), "SKILL.md")}, "Download"),
+      el("button", {onclick: () => { S.skills = S.skills.filter((x) => x !== k); touch(); }}, "Remove"))));
+  const f = el("form", {class: "card noprint", onsubmit: (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    applyPatch({skills_upsert: [{name: d.get("n"), description: d.get("w"), steps: String(d.get("s")).split("\n")}]});
+  }}, el("h3", {}, "Add a skill"), el("div", {class: "row"}, el("input", {name: "n", type: "text", placeholder: "name-like-this", required: true}),
+    el("input", {name: "w", type: "text", placeholder: "Use when …", required: true, style: "flex:1"})),
+    el("textarea", {name: "s", placeholder: "One step per line", required: true}), el("div", {class: "row"}, el("button", {class: "primary"}, "Add"),
+      el("button", {type: "button", onclick: () => { (S.ui ??= {}).chatMode = "skill"; tab = "chat"; render(); }}, "Create one with an AI")));
+  return el("div", {}, el("p", {class: "muted"}, "Skills are steps an AI follows the same way every time. Add them in Claude (Skills or a Project), a ChatGPT custom GPT or Project, a Gemini Gem, a Copilot agent, or a repo's .agents/skills/ folder."),
+    el("div", {class: "grid"}, ...cards), f);
 }
 
 // A plain-text summary that search tools and assistants (e.g. Copilot in Edge or SharePoint) can read.
@@ -389,14 +454,14 @@ function readable() {
 }
 
 const TABS = [["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
-  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["chat", () => "Chat", chat]];
+  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["chat", () => "Chat", chat]];
 function render() {
   $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · FOX workspace";
   const c = counts(); $("summary").textContent = `${c.done}/${c.total} done · ${c.ready} ready · ${c.gaps} open ${L("gaps").toLowerCase()}`;
   $("tabs").replaceChildren(...TABS.map(([id, name]) => el("button", {role: "tab", "aria-selected": tab === id, onclick: () => { tab = id; render(); }}, name())));
   $("view").replaceChildren(TABS.find(([id]) => id === tab)[2]());
 }
-$("labels").value = S.ui?.labels ?? "fox";
+$("labels").value = S.ui?.labels ?? "plain";
 $("labels").addEventListener("change", (e) => { (S.ui ??= {}).labels = e.target.value; render(); });
 $("save").addEventListener("click", save); $("download").addEventListener("click", download); $("seal").addEventListener("click", seal);
 try {
