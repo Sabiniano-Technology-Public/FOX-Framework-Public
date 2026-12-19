@@ -521,6 +521,14 @@ async function main() {
       if (!result.ok) process.exitCode = 1;
       break;
     }
+    case 'onboard':
+    case 'checkin': {
+      const mod = await import('../scripts/onboard.mjs');
+      const result = cmd === 'onboard' ? await mod.onboard(rest, INVOCATION_CWD) : await mod.checkin(rest);
+      out(result);
+      if (!result.ok) process.exitCode = 1;
+      break;
+    }
     case 'report':
     case 'chat-pack': {
       const mod = await import('../scripts/report.mjs');
@@ -624,6 +632,7 @@ Usage: ./bin/fox <command> [args]
   Chat         workspace [out.html] [--name X] — one-page workspace for any AI chat (chat/START.md)
                chat-import <patch.json|-> [--apply] [--force] — bring a chat's FOX_PATCH into the repo
                report [status|update] [--since YYYY-MM-DD] [--out f.md] | chat-pack [dir]
+               onboard [--answers f.json | --name X --goal X ...] | checkin [--done ids --started ids --blocked ids --decide "T: why" --ask "Q" --note X]
   Offidia      notebook export <new.html> [--details] [--doc file.md] | notebook review <saved.html>
   Evidence     source add|list|precedence | discrepancy add|resolve|list
   Risk         gap add|resolve|list
