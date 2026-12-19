@@ -81,7 +81,7 @@ export function chatPack(args = [], cwd = ROOT) {
   const state = buildState();
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'CHAT_SYSTEM.md'),
-    `# FOX chat instructions\n\nPaste this file into your AI app's instructions (Claude Project, ChatGPT Project or custom GPT, Gemini Gem, Copilot agent).\n\n## Start prompt\n\n${prompt}\n## Skills\n\nUse the skill whose description fits the request.\n\n${skills.join('\n\n---\n\n')}\n`);
+    `# ${state.brand.product} chat instructions\n\n${state.brand.tagline ? state.brand.tagline + '\n\n' : ''}Paste this file into your AI app's instructions (Claude Project, ChatGPT Project or custom GPT, Gemini Gem, Copilot agent).\n\n## Start prompt\n\n${prompt}\n## Skills\n\nUse the skill whose description fits the request.\n\n${skills.join('\n\n---\n\n')}\n`);
   fs.writeFileSync(path.join(dir, 'KNOWLEDGE_SNAPSHOT.md'),
     `${statusReport(state)}\n## All tasks\n\n${list(state.beads, (b) => `${b.id} [${b.status}] ${who(b)}${b.milestone ? ` · ${b.milestone}` : ''}${b.deps.length ? ` · needs ${b.deps.join(', ')}` : ''}`)}\n\n` +
     `## Decisions\n\n${list(state.lore, (d) => `${d.date} ${d.title}${d.decision ? `: ${d.decision}` : ''}`)}\n\n## Skills in this repo\n\n${list(state.skills, (k) => `${k.name}: ${k.description}`)}\n`);

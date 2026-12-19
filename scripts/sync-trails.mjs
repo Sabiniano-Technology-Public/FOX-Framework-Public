@@ -46,6 +46,9 @@ export async function syncAll() {
   generateDigest();
   generateHandoff();
   const cfg = loadConfig();
+  // The chat side: the workspace page and chat pack, rebuilt into git-ignored *.local files on every sync.
+  // Turn off with chat.auto_build: false in fox.config.yaml.
+  const chat = cfg?.chat?.auto_build === false ? null : await buildChatOutputs();
   const governance = {
     sources: sourceList(),
     discrepancies: discrepancyList(),
@@ -73,7 +76,7 @@ export async function syncAll() {
     writeFoxState({ score, checks, issues, ready, scouts, governance });
   }
 
-  return { score, scouts: scouts.length, ready: ready.length };
+  return { score, scouts: scouts.length, ready: ready.length, ...(chat ? { chat } : {}) };
 }
 
 function writeFoxState({ score, checks, issues, ready, scouts, governance }) {
@@ -119,4 +122,16 @@ function updateReadmeTelemetry(stats) {
   const re = /<!-- FOX:STATUS:START -->[\s\S]*?<!-- FOX:STATUS:END -->/;
   const next = re.test(content) ? content.replace(re, block) : content + '\n\n' + block + '\n';
   writeIfChanged(readmePath, next);
+}
+
+async function buildChatOutputs() {
+  try {
+    const { workspace } = await import('./workspace.mjs');
+    const { chatPack } = await import('./report.mjs');
+    const page = workspace([]);
+    const pack = chatPack([]);
+    return { page: page.ok ? page.file : page.error, pack: pack.ok ? pack.dir : pack.error };
+  } catch (e) {
+    return { error: e.message };
+  }
 }

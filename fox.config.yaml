@@ -44,3 +44,5 @@ agents:
   enabled: [claude-code, codex, gemini-cli, opencode, cursor]
 router:
   url_env: FOX_ROUTER_URL
+chat:
+  auto_build: true

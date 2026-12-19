@@ -9,6 +9,8 @@ import { ROOT, p, readJSONL, writeJSONL, ensureDir, nowISO } from './lib/paths.m
 import { scrub } from './lib/redact.mjs';
 import { gapAdd, gapResolve } from './lib/risk.mjs';
 import { createSkill } from './create-skill.mjs';
+import { sourceAdd } from './lib/evidence.mjs';
+import { loadConfig } from './lib/config.mjs';
 
 const TEMPLATE = fileURLToPath(new URL('../docs/workspace/fox-workspace.html', import.meta.url));
 const STATE = /(<script id="fox-state" type="application\/json">)[\s\S]*?(<\/script>)/;
@@ -41,6 +43,15 @@ function skills() {
   });
 }
 
+// White-label settings from fox.config.yaml that the page and chat pack can show. Colours are checked so
+// nothing but a hex colour reaches the page's CSS.
+export function brand(wl = {}) {
+  const hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d);
+  return { name: txt(wl.short_prefix || 'FOX', 40), product: txt(wl.product_name || 'FOX', 80), tagline: txt(wl.tagline, 160),
+    org: txt(wl.org_name, 80), primary: hex(wl.theme?.primary_color, '#f97316'), accent: hex(wl.theme?.accent_color, '#fbbf24'),
+    show_powered_by: wl.footer?.show_powered_by !== false };
+}
+
 export function buildState({ name } = {}) {
   const beads = readJSONL(p('.beads/issues.jsonl')).filter((b) => b.status !== 'deleted');
   const dated = Object.fromEntries(readJSONL(p('tracks/milestones.jsonl')).map((m) => [m.id, m]));
@@ -54,16 +65,21 @@ export function buildState({ name } = {}) {
   });
   let pkg = {};
   try { pkg = JSON.parse(read(p('package.json')) || '{}'); } catch {}
+  const proj = read(p('tracks/project.md'));
+  const wl = loadConfig()?.whitelabel || {};
   let defaults = {};
   try { defaults = JSON.parse(read(TEMPLATE).match(/<script id="fox-state" type="application\/json">([\s\S]*?)<\/script>/)[1]); } catch {}
   return {
     format: 'fox-workspace', version: 1,
-    project: { name: txt(name || pkg.name || path.basename(ROOT), 120), goal: txt(pkg.description, 400), updated: nowISO().slice(0, 10) },
+    project: { name: txt(name || (proj.match(/^# (.+)$/m) || [])[1] || pkg.name || path.basename(ROOT), 120),
+      goal: txt((proj.match(/^- \*\*Goal:\*\* (.+)$/m) || [])[1] || pkg.description, 400), updated: nowISO().slice(0, 10) },
+    brand: brand(wl),
     current_state: txt(read(p('tracks/current-state.md')).trim(), 4000),
     desired_state: txt(read(p('tracks/desired-state.md')).trim(), 4000),
     milestones,
     beads: beads.map((b) => ({ id: b.id, title: txt(b.title, 200), status: GROUP[b.status] ? b.status : 'open', priority: b.priority || 'normal',
-      milestone: txt(b.milestone || '', 40), owner: txt(b.owner || b.assignee || '', 80), deps: b.deps || [] })),
+      milestone: txt(b.milestone || '', 40), owner: txt(b.owner || b.assignee || '', 80), deps: b.deps || [],
+      ...(b.acceptance ? { check: txt(b.acceptance, 300) } : {}) })),
     scouts: [],
     lore: lore(),
     gaps: readJSONL(p('risk/gaps.jsonl')).map((g) => ({ id: g.id, severity: g.severity === 'critical' ? 'high' : g.severity || 'medium',
@@ -128,7 +144,7 @@ function skillMarkdown(name, k) {
 
 // Describe (and with apply, perform) every change. Never closes a task whose evidence gate is on,
 // never overwrites an existing skill unless --force, and only writes inside the repo's FOX folders.
-export function applyPatch(patch, { apply = false, force = false } = {}) {
+export function applyPatch(patch, { apply = false, force = false, origin = 'chat' } = {}) {
   const plan = [], held = [];
   const beads = readJSONL(p('.beads/issues.jsonl'));
   const now = nowISO();
@@ -140,13 +156,15 @@ export function applyPatch(patch, { apply = false, force = false } = {}) {
       continue;
     }
     const fields = Object.fromEntries(Object.entries({ title: b.title && txt(b.title, 200), status, priority: ['high', 'normal', 'low'].includes(b.priority) ? b.priority : undefined,
-      milestone: b.milestone && txt(b.milestone, 80), owner: b.owner && txt(b.owner, 80), deps: Array.isArray(b.deps) ? b.deps.map((d) => txt(d, 40)) : undefined }).filter(([, v]) => v !== undefined && v !== ''));
+      milestone: b.milestone && txt(b.milestone, 80), owner: b.owner && txt(b.owner, 80), deps: Array.isArray(b.deps) ? b.deps.map((d) => txt(d, 40)) : undefined,
+      acceptance: b.check && txt(b.check, 300) }).filter(([, v]) => v !== undefined && v !== ''));
     if (cur) { Object.assign(cur, fields, { updated: now }); plan.push(`task ${cur.id}: update ${Object.keys(fields).join(', ') || 'nothing'}`); }
     else if (fields.title) {
       const id = /^bd-[a-z0-9-]{1,40}$/.test(b.id || '') ? b.id : `bd-${randomBytes(3).toString('hex')}`;
       beads.push({ id, title: fields.title, description: '', status: fields.status || 'open', deps: fields.deps || [], scout: null, priority: fields.priority || 'normal',
         assignee: null, phase: null, milestone: fields.milestone || null, slice: null, owner: fields.owner || null, acceptance_evidence_required: false,
-        acceptance_evidence: null, require_test_first: false, test_evidence: null, scope: [], created: now, updated: now });
+        acceptance_evidence: null, require_test_first: false, test_evidence: null, scope: [], created: now, updated: now,
+        ...(fields.acceptance ? { acceptance: fields.acceptance } : {}) });
       plan.push(`task ${id}: add "${fields.title}"`);
     }
   }
@@ -172,11 +190,14 @@ export function applyPatch(patch, { apply = false, force = false } = {}) {
   writeJSONL(p('.beads/issues.jsonl'), beads);
   if (patch.milestones_upsert?.length) upsertFile(p('tracks/milestones.jsonl'), patch.milestones_upsert, 'id', (m) => ({ id: txt(m.id || m.title, 40), title: txt(m.title, 200),
     start: /^\d{4}-\d{2}$/.test(m.start) ? m.start : '', end: /^\d{4}-\d{2}$/.test(m.end) ? m.end : '', status: ['todo', 'doing', 'done'].includes(m.status) ? m.status : '' }));
-  for (const d of patch.lore_append || []) {
-    if (!d.title) continue;
+  // Every batch of decisions is recorded once in the evidence register, so lore can say where it came from.
+  const decisions = (patch.lore_append || []).filter((d) => d.title);
+  const evidence = decisions.length ? sourceAdd({ label: `Decisions from ${origin} ${now.slice(0, 10)}`, kind: 'design_conversation', location: txt(origin, 80),
+    notes: txt(decisions.map((d) => d.title).join('; '), 1000) }) : null;
+  for (const d of decisions) {
     const dir = p('lore'); fs.mkdirSync(dir, { recursive: true });
     const n = String(fs.readdirSync(dir).filter((f) => /^\d{4}-/.test(f)).length + 1).padStart(4, '0');
-    fs.writeFileSync(path.join(dir, `${n}-${slug(d.title)}.md`), `# ${n}. ${txt(d.title, 200)}\n\n- **Status:** proposed\n- **Date:** ${now.slice(0, 10)}\n- **Source:** chat\n\n## Context\n\n## Decision\n\n${txt(d.decision, 4000)}\n\n## Consequences\n`);
+    fs.writeFileSync(path.join(dir, `${n}-${slug(d.title)}.md`), `# ${n}. ${txt(d.title, 200)}\n\n- **Status:** proposed\n- **Date:** ${now.slice(0, 10)}\n- **Source:** ${txt(origin, 80)}\n- **Evidence:** ${evidence.id}\n\n## Context\n\n## Decision\n\n${txt(d.decision, 4000)}\n\n## Consequences\n`);
   }
   for (const g of patch.gaps_upsert || []) {
     const existing = g.id && readJSONL(p('risk/gaps.jsonl')).find((x) => x.id === g.id);
@@ -197,7 +218,7 @@ export function applyPatch(patch, { apply = false, force = false } = {}) {
     ensureDir(f); fs.writeFileSync(f, txt(r.body, 20000) + '\n');
   }
   for (const k of ['current_state', 'desired_state']) if (patch[k]) { const f = p('tracks', `${k.replace('_', '-')}.md`); ensureDir(f); fs.writeFileSync(f, txt(patch[k], 4000) + '\n'); }
-  return { ok: true, applied: true, changes: plan, held };
+  return { ok: true, applied: true, changes: plan, held, ...(evidence ? { evidence: evidence.id } : {}) };
 }
 
 export function chatImport(args = [], cwd = process.cwd()) {

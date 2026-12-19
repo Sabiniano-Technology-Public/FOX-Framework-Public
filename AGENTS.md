@@ -16,6 +16,10 @@ coding agent reads the same instructions.
 4. `REPO_MAP.md` — compact file index, so you don't have to read the whole
    tree to orient.
 
+## How to work (THE_DEN.md §9)
+State assumptions first, push back once, treat new code as the last resort, keep diffs surgical, name the
+check before the change, and keep output short. The `fox-lean` skill has the checklist.
+
 ## Before writing code
 - Confirm there's an open scout for this change (`./bin/fox scout new <slug>`
   if not — see THE_DEN.md §3 for the one-line-fix exception).
