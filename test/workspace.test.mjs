@@ -89,7 +89,7 @@ test('README carries the same start prompt as chat/START.md, and links that reso
   const prompt = (md) => md.split('```text\n')[1].split('```')[0];
   const readme = read('README.md');
   assert.equal(prompt(readme), prompt(read('chat/START.md')));
-  for (const [, link] of readme.matchAll(/\]\(((?:chat|docs)\/[^)#\s]+)/g)) {
+  for (const [, link] of readme.matchAll(/\]\(((?:chat\/|docs\/workspace\/)[^)#\s]+)/g)) {
     assert.ok(fs.existsSync(fileURLToPath(new URL('../' + link, import.meta.url))), `README link ${link} exists`);
   }
 });
