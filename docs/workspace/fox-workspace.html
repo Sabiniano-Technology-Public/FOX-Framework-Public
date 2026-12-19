@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FOX workspace</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4l7 7h10l7-7-2 13-10 11L6 17z' fill='%23f97316'/%3E%3Cpath d='M11 11l5 9 5-9' fill='%23090a0d'/%3E%3C/svg%3E">
+<!-- FOX workspace: one self-contained file. Your project lives in the JSON block below.
+     No network requests. Open it in a browser; in Chrome or Edge "Save" writes back to this file. -->
+<style>
+:root{--bg:#090a0d;--panel:#12151c;--line:#232835;--ink:#eef0f4;--muted:#9aa3b2;--fox:#f97316;--amber:#fbbf24;--ok:#10b981;--bad:#ef4444;--blue:#60a5fa;--r:10px}
+@media (prefers-color-scheme:light){:root{--bg:#f7f5f2;--panel:#fff;--line:#e5e1da;--ink:#1d1b18;--muted:#6b665e}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;padding:.75rem 1rem;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+header h1{font-size:1rem;margin:0}header .grow{flex:1}.mark{width:26px;height:26px}
+button,select,input,textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:.35rem .6rem}
+button{cursor:pointer}button.primary{background:var(--fox);border-color:var(--fox);color:#111;font-weight:600}button:hover{border-color:var(--fox)}
+textarea{width:100%;min-height:5rem}input[type=text]{min-width:0}
+nav{display:flex;gap:.25rem;padding:.5rem 1rem;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:none;border-bottom:2px solid transparent;border-radius:0}nav button[aria-selected=true]{border-color:var(--fox);color:var(--fox)}
+main{padding:1rem;max-width:1200px;margin:auto}.muted{color:var(--muted)}.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:.75rem}
+.stat b{font-size:1.6rem;display:block}.pill{display:inline-block;border-radius:99px;padding:0 .5rem;font-size:.78rem;border:1px solid var(--line)}
+.high{color:var(--bad)}.medium{color:var(--amber)}.low{color:var(--muted)}
+.cols{display:grid;gap:.75rem;grid-template-columns:repeat(4,minmax(200px,1fr));overflow-x:auto}
+.col h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:.25rem 0}
+.bead{border-left:4px solid var(--line);margin:.4rem 0}.bead.todo{border-color:var(--muted)}.bead.doing{border-color:var(--blue)}.bead.stuck{border-color:var(--bad)}.bead.done{border-color:var(--ok)}
+.timeline{overflow-x:auto}.tl{display:grid;gap:2px;align-items:center;min-width:640px}
+.tl .m{font-size:.75rem;color:var(--muted);text-align:center}.bar{background:var(--fox);color:#111;border-radius:6px;padding:.1rem .4rem;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.done{background:var(--ok)}.bar.doing{background:var(--amber)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid var(--line);padding:.3rem .4rem;vertical-align:top}
+.toast{position:fixed;bottom:1rem;right:1rem;background:var(--panel);border:1px solid var(--fox);border-radius:var(--r);padding:.6rem .9rem;max-width:420px;display:none}
+details summary{cursor:pointer;color:var(--muted)}.chips button{margin:.15rem;font-size:.8rem}.chips button.on{border-color:var(--fox);color:var(--fox)}
+@media print{header,nav,.noprint{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4l7 7h10l7-7-2 13-10 11L6 17z" fill="#f97316"/><path d="M11 11l5 9 5-9" fill="#090a0d"/></svg>
+  <h1 id="title">FOX workspace</h1>
+  <span id="summary" class="muted"></span>
+  <span class="grow"></span>
+  <label class="row muted">Labels <select id="labels"><option value="fox">FOX</option><option value="plain">Plain</option></select></label>
+  <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
+  <button id="download" title="Download this workspace as one HTML file">Download</button>
+  <button id="seal" title="Download a copy that needs a passphrase to open (AES-256-GCM)">Seal copy</button>
+  <span id="saved" class="muted"></span>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="view"></main>
+<div id="toast" class="toast" role="status"></div>
+
+<!-- Everything the page needs is in this block. FOX writes it with `./bin/fox workspace`; you edit it here. -->
+<script id="fox-state" type="application/json">
+{"format":"fox-workspace","version":1,
+ "project":{"name":"Example: customer portal pilot","goal":"Give customers one place to raise and track requests.","updated":"2026-12-18"},
+ "current_state":"Requests arrive by email and phone. No tracking, no due dates, no reporting.",
+ "desired_state":"Every request has an owner, a due date and a visible status. Managers see a weekly report.",
+ "milestones":[
+  {"id":"M1","title":"Discovery and design","start":"2027-01","end":"2027-01","status":"done"},
+  {"id":"M2","title":"Pilot with one team","start":"2027-02","end":"2027-03","status":"doing"},
+  {"id":"M3","title":"Rollout","start":"2027-04","end":"2027-05","status":"todo"}],
+ "beads":[
+  {"id":"bd-1","title":"Interview the support team","status":"closed","priority":"high","milestone":"M1","owner":"Ana","deps":[]},
+  {"id":"bd-2","title":"Agree request categories and due dates","status":"closed","priority":"normal","milestone":"M1","owner":"Ana","deps":["bd-1"]},
+  {"id":"bd-3","title":"Set up the request form","status":"in_progress","priority":"high","milestone":"M2","owner":"Ben","deps":["bd-2"]},
+  {"id":"bd-4","title":"Weekly status report","status":"open","priority":"normal","milestone":"M2","owner":"","deps":["bd-3"]},
+  {"id":"bd-5","title":"Train the second team","status":"open","priority":"low","milestone":"M3","owner":"","deps":["bd-3"]}],
+ "scouts":[{"id":"customer-portal","title":"Customer request portal","summary":"Replace email intake with a tracked form.","status":"open"}],
+ "lore":[{"id":"0001","title":"Start with one team","decision":"Pilot with the support team before any rollout.","date":"2027-01-20"}],
+ "gaps":[{"id":"G-01","severity":"medium","summary":"Nobody owns requests outside office hours.","closure_plan":"Decide an on-call owner before rollout.","status":"open"}],
+ "questions":[{"id":"Q-1","q":"Should customers see each other's requests?","asked_by":"Security","options":["No","Same company only","Yes"],"a":""}],
+ "personas":[
+  {"id":"lead","name":"Strategic lead","focus":"Goals, priorities and trade-offs. Asks what success looks like and what to stop doing."},
+  {"id":"tech","name":"Technical lead","focus":"Architecture, risk and the simplest thing that works. Challenges new dependencies."},
+  {"id":"pm","name":"Project manager","focus":"Scope, owners, dates and dependencies. Breaks work into small tasks."},
+  {"id":"qa","name":"Reviewer","focus":"Acceptance checks, evidence and what could fail. Never approves its own work."}],
+ "checkins":[]}
+</script>
+<script>
+"use strict";
+const STATE_TAG = /(<script id="fox-state" type="application\/json">)[\s\S]*?(<\/script>)/;
+const TEMPLATE = "<!doctype html>\n" + document.documentElement.outerHTML;
+let S = JSON.parse(document.getElementById("fox-state").textContent);
+let handle = null, dirty = false, tab = "overview";
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+};
+const LABELS = {
+  fox: {beads: "Beads", bead: "Bead", scouts: "Scouts", lore: "Lore", gaps: "Gaps", questions: "Scent trails", milestones: "Milestones", den: "The Den"},
+  plain: {beads: "Tasks", bead: "Task", scouts: "Proposals", lore: "Decisions", gaps: "Risks", questions: "Open questions", milestones: "Milestones", den: "Rules"},
+};
+const L = (k) => LABELS[S.ui?.labels ?? "fox"][k] ?? k;
+const GROUP = {open: "todo", ready: "todo", planned: "todo", in_progress: "doing", in_review: "doing", blocked: "stuck", hold: "stuck", closed: "done"};
+const COLS = [["todo", "To do"], ["doing", "In progress"], ["stuck", "Blocked"], ["done", "Done"]];
+const NEXT = {todo: "in_progress", doing: "closed", stuck: "in_progress", done: "open"};
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 3500); }
+function touch() { S.project.updated = new Date().toISOString().slice(0, 10); dirty = true; $("saved").textContent = "Unsaved changes"; try { localStorage.setItem("fox-workspace-draft:" + S.project.name, JSON.stringify(S)); } catch {} render(); }
+function serialize() { const json = JSON.stringify(S, null, 1).replaceAll("<", "\\u003c"); return TEMPLATE.replace(STATE_TAG, (_, a, b) => a + "\n" + json + "\n" + b); }
+function fileName() { return (S.project.name || "fox-workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; }
+function download() { const a = el("a", {href: URL.createObjectURL(new Blob([serialize()], {type: "text/html"})), download: fileName()}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); dirty = false; $("saved").textContent = "Downloaded"; }
+async function save() {
+  if (!window.showSaveFilePicker) return download();
+  try {
+    handle ??= await showSaveFilePicker({suggestedName: fileName(), types: [{description: "FOX workspace", accept: {"text/html": [".html"]}}]});
+    const w = await handle.createWritable(); await w.write(serialize()); await w.close();
+    dirty = false; $("saved").textContent = "Saved to " + handle.name;
+  } catch (e) { if (e.name !== "AbortError") { toast("Could not save here; downloading a copy instead."); download(); } }
+}
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// ───────────────────────── sealed copies ─────────────────────────
+// A sealed copy stores the project encrypted with AES-256-GCM; the key comes from a passphrase via
+// PBKDF2-SHA-256 (310,000 rounds). Without the passphrase the project cannot be read. Lose it and the
+// copy is lost: keep an unsealed copy somewhere safe.
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function keyFrom(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+}
+async function seal() {
+  const box = $("view"); const f = el("form", {class: "card"}, el("h3", {}, "Seal a copy"),
+    el("p", {class: "muted"}, "The downloaded copy asks for this passphrase when opened. At least 12 characters. It cannot be recovered."),
+    el("div", {class: "row"}, el("input", {name: "p", type: "password", minlength: 12, required: true, autocomplete: "new-password", placeholder: "Passphrase"}),
+      el("input", {name: "q", type: "password", minlength: 12, required: true, autocomplete: "new-password", placeholder: "Repeat"}), el("button", {class: "primary"}, "Download sealed copy")));
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    if (d.get("p") !== d.get("q")) return toast("The passphrases do not match.");
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await keyFrom(d.get("p"), salt), new TextEncoder().encode(JSON.stringify(S))));
+    const sealed = {format: "fox-workspace", version: 1, sealed: {alg: "AES-256-GCM/PBKDF2-SHA256-310000", salt: b64(salt), iv: b64(iv), data: b64(ct)}, project: {name: S.project.name}};
+    const html = TEMPLATE.replace(STATE_TAG, (_, a, b) => a + "\n" + JSON.stringify(sealed) + "\n" + b);
+    const a = el("a", {href: URL.createObjectURL(new Blob([html], {type: "text/html"})), download: fileName().replace(/\.html$/, "-sealed.html")}); a.click();
+    toast("Sealed copy downloaded."); render();
+  });
+  box.replaceChildren(f);
+}
+function unlockScreen(sealed) {
+  const f = el("form", {class: "card"}, el("h3", {}, "This workspace is sealed"), el("p", {class: "muted"}, "Enter the passphrase to open it."),
+    el("div", {class: "row"}, el("input", {name: "p", type: "password", required: true, autocomplete: "current-password"}), el("button", {class: "primary"}, "Open")));
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(sealed.iv)}, await keyFrom(new FormData(f).get("p"), unb64(sealed.salt)), unb64(sealed.data));
+      S = JSON.parse(new TextDecoder().decode(pt)); render(); toast("Opened. Saving now writes an unsealed copy; use Seal copy again to share it sealed.");
+    } catch { toast("Wrong passphrase, or the file was changed."); }
+  });
+  $("view").replaceChildren(f);
+}
+
+// ───────────────────────── views ─────────────────────────
+const counts = () => {
+  const g = (x) => S.beads.filter((b) => GROUP[b.status] === x).length;
+  return {total: S.beads.length, done: g("done"), doing: g("doing"), stuck: g("stuck"), ready: readyBeads().length,
+          gaps: S.gaps.filter((x) => x.status !== "closed").length, questions: S.questions.filter((q) => !q.a).length};
+};
+function readyBeads() {
+  const done = new Set(S.beads.filter((b) => b.status === "closed").map((b) => b.id));
+  return S.beads.filter((b) => GROUP[b.status] === "todo" && (b.deps || []).every((d) => done.has(d)));
+}
+function stateBox(key, label) {
+  const t = el("textarea", {"aria-label": label}); t.value = S[key] || "";
+  t.addEventListener("change", () => { S[key] = t.value; touch(); });
+  return el("div", {class: "card"}, el("h3", {}, label), t);
+}
+function overview() {
+  const c = counts();
+  return el("div", {},
+    el("p", {}, S.project.goal || ""),
+    el("div", {class: "grid"},
+      ...[["Done", `${c.done}/${c.total}`], ["In progress", c.doing], ["Ready to start", c.ready], ["Blocked", c.stuck], ["Open " + L("gaps").toLowerCase(), c.gaps], ["Unanswered", c.questions]]
+        .map(([k, v]) => el("div", {class: "card stat"}, el("b", {}, v), el("span", {class: "muted"}, k)))),
+    el("h2", {}, "Where we are and where we are going"),
+    el("div", {class: "grid"}, stateBox("current_state", "Current state"), stateBox("desired_state", "Desired state")),
+    readable());
+}
+function months() {
+  const ds = S.milestones.flatMap((m) => [m.start, m.end]).filter((x) => /^\d{4}-\d{2}$/.test(x || "")).sort();
+  if (!ds.length) return [];
+  let [y, m] = ds[0].split("-").map(Number); const [ey, em] = ds.at(-1).split("-").map(Number); const out = [];
+  while ((y < ey || (y === ey && m <= em)) && out.length < 36) { out.push(`${y}-${String(m).padStart(2, "0")}`); if (++m > 12) { m = 1; y++; } }
+  return out;
+}
+function roadmap() {
+  const ms = months();
+  const grid = el("div", {class: "tl", style: `grid-template-columns:minmax(160px,1.2fr) repeat(${Math.max(ms.length, 1)},minmax(38px,1fr))`});
+  grid.append(el("div", {}), ...ms.map((x) => el("div", {class: "m"}, new Date(x + "-01T00:00:00").toLocaleString(undefined, {month: "short"}) + (x.endsWith("-01") || x === ms[0] ? " " + x.slice(2, 4) : ""))));
+  for (const m of S.milestones) {
+    const beads = S.beads.filter((b) => b.milestone === m.id); const done = beads.filter((b) => b.status === "closed").length;
+    grid.append(el("div", {}, el("b", {}, m.title), el("div", {class: "muted"}, beads.length ? `${done}/${beads.length} ${L("beads").toLowerCase()}` : "")));
+    const a = ms.indexOf(m.start), b = ms.indexOf(m.end || m.start);
+    if (a < 0) { grid.append(el("div", {class: "muted", style: `grid-column:span ${Math.max(ms.length, 1)}`}, "no dates")); continue; }
+    if (a > 0) grid.append(el("div", {style: `grid-column:span ${a}`}));
+    grid.append(el("div", {class: "bar " + (m.status || ""), style: `grid-column:span ${Math.max(b - a + 1, 1)}`, title: `${m.start} → ${m.end || m.start}`}, m.title));
+    const rest = ms.length - Math.max(b, a) - 1; if (rest > 0) grid.append(el("div", {style: `grid-column:span ${rest}`}));
+  }
+  const f = el("form", {class: "row noprint", onsubmit: (e) => {
+    e.preventDefault(); const d = new FormData(f); const id = "M" + (S.milestones.length + 1);
+    S.milestones.push({id, title: d.get("t"), start: d.get("s"), end: d.get("e") || d.get("s"), status: "todo"}); touch();
+  }}, el("input", {name: "t", type: "text", placeholder: "New milestone", required: true}), el("input", {name: "s", type: "month", required: true}), el("input", {name: "e", type: "month"}), el("button", {}, "Add"));
+  return el("div", {}, el("div", {class: "card timeline"}, grid), f);
+}
+function board() {
+  const cols = el("div", {class: "cols"});
+  for (const [g, name] of COLS) {
+    const items = S.beads.filter((b) => GROUP[b.status] === g);
+    cols.append(el("div", {class: "col"}, el("h3", {}, `${name} (${items.length})`), ...items.map((b) => el("div", {class: "card bead " + g},
+      el("div", {}, el("b", {}, b.title)),
+      el("div", {class: "muted"}, [b.id, b.owner, S.milestones.find((m) => m.id === b.milestone)?.title, b.deps?.length ? "needs " + b.deps.join(", ") : ""].filter(Boolean).join(" · ")),
+      el("div", {class: "row noprint"}, el("span", {class: "pill " + (b.priority === "high" ? "high" : b.priority === "low" ? "low" : "medium")}, b.priority || "normal"),
+        el("button", {onclick: () => { b.status = NEXT[g]; touch(); }}, g === "done" ? "Reopen" : g === "doing" ? "Mark done" : "Start"))))));
+  }
+  const f = el("form", {class: "row noprint", onsubmit: (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    S.beads.push({id: "bd-" + Date.now().toString(36), title: d.get("t"), status: "open", priority: d.get("p"), milestone: d.get("m"), owner: d.get("o"), deps: []}); touch();
+  }}, el("input", {name: "t", type: "text", placeholder: "New " + L("bead").toLowerCase(), required: true}),
+    el("select", {name: "p"}, ...["normal", "high", "low"].map((p) => el("option", {}, p))),
+    el("select", {name: "m"}, el("option", {value: ""}, "No milestone"), ...S.milestones.map((m) => el("option", {value: m.id}, m.title))),
+    el("input", {name: "o", type: "text", placeholder: "Owner"}), el("button", {}, "Add"));
+  return el("div", {}, f, cols);
+}
+function table(rows, cols) {
+  return el("table", {}, el("thead", {}, el("tr", {}, ...cols.map(([, h]) => el("th", {}, h)))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...cols.map(([k]) => el("td", {}, r[k] ?? ""))))));
+}
+function decisions() {
+  const f = el("form", {class: "card noprint", onsubmit: (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: d.get("t"), decision: d.get("d"), date: new Date().toISOString().slice(0, 10)}); touch();
+  }}, el("div", {class: "row"}, el("input", {name: "t", type: "text", placeholder: "Decision title", required: true}), el("button", {}, "Record")), el("textarea", {name: "d", placeholder: "What we decided and why", required: true}));
+  return el("div", {}, table(S.lore, [["id", "#"], ["date", "Date"], ["title", "Title"], ["decision", "Decision"]]), f);
+}
+function risks() {
+  const f = el("form", {class: "row noprint", onsubmit: (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    S.gaps.push({id: "G-" + String(S.gaps.length + 1).padStart(2, "0"), severity: d.get("s"), summary: d.get("t"), closure_plan: d.get("c"), status: "open"}); touch();
+  }}, el("input", {name: "t", type: "text", placeholder: "Risk or unverified assumption", required: true}),
+    el("select", {name: "s"}, ...["medium", "high", "low"].map((s) => el("option", {}, s))), el("input", {name: "c", type: "text", placeholder: "How to close it"}), el("button", {}, "Add"));
+  return el("div", {}, table(S.gaps.map((g) => ({...g, severity: el("span", {class: g.severity}, g.severity)})), [["id", "#"], ["severity", "Severity"], ["summary", "Risk"], ["closure_plan", "How to close"], ["status", "Status"]]), f);
+}
+function questions() {
+  const list = S.questions.map((q) => {
+    const t = el("textarea", {"aria-label": q.q}); t.value = q.a || "";
+    t.addEventListener("change", () => { q.a = t.value; touch(); });
+    return el("div", {class: "card"}, el("b", {}, q.q), el("div", {class: "muted"}, q.asked_by ? "Asked by " + q.asked_by : ""),
+      el("div", {class: "chips noprint"}, ...(q.options || []).map((o) => el("button", {class: q.a === o ? "on" : "", onclick: () => { q.a = o; touch(); }}, o))), t);
+  });
+  const f = el("form", {class: "row noprint", onsubmit: (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    S.questions.push({id: "Q-" + (S.questions.length + 1), q: d.get("q"), asked_by: "", options: [], a: ""}); touch();
+  }}, el("input", {name: "q", type: "text", placeholder: "New question", required: true, style: "flex:1"}), el("button", {}, "Add"));
+  const onboard = el("button", {class: "noprint", onclick: () => {
+    for (const q of ONBOARDING) if (!S.questions.some((x) => x.id === q.id)) S.questions.push({...q, a: ""});
+    touch(); toast("Onboarding questions added. Answer them here, or use Chat → Intake to be interviewed.");
+  }}, "Start onboarding");
+  const copy = el("button", {class: "noprint", onclick: () => copyText(S.questions.filter((q) => q.a).map((q) => `${q.q}\n→ ${q.a}`).join("\n\n"), "Answers copied. Paste them into your chat.")}, "Copy answers for chat");
+  return el("div", {}, el("div", {class: "row"}, onboard, copy), el("div", {class: "grid"}, ...list), f);
+}
+
+const ONBOARDING = [
+  {id: "ON-1", q: "What are you trying to achieve, in one sentence?", asked_by: "Strategic lead", options: []},
+  {id: "ON-2", q: "Who uses the result, and who decides?", asked_by: "Project manager", options: []},
+  {id: "ON-3", q: "When does it need to work, and is that date fixed?", asked_by: "Project manager", options: ["Fixed date", "Target only", "No date yet"]},
+  {id: "ON-4", q: "What must we not do (budget, tools, data rules)?", asked_by: "Technical lead", options: []},
+  {id: "ON-5", q: "How will we know it worked?", asked_by: "Reviewer", options: []},
+];
+
+// ───────────────────────── chat ─────────────────────────
+const MODES = {
+  intake: "Interview me: ask 4 short clarifying questions (goal, users, constraints, deadline) before proposing anything. Return them as questions_upsert with options.",
+  plan: "Turn the goal and answers into milestones and small tasks with owners and dependencies. Flag the riskiest assumption.",
+  review: "Review the current tasks, risks and decisions. List what is missing, blocked or unverified, most important first.",
+  standup: "Write a 5-line status: done, in progress, blocked, next, decision needed.",
+  checkin: "Run a check-in: ask me what changed since the last check-in, what is blocked and what I need decided. Update tasks and questions from my answers.",
+  handoff: "Compress this conversation into a handoff: record decisions as lore_append, close answered questions, and write a short prompt I can start a fresh chat with.",
+};
+const RULES = `You are working inside FOX (Focus Orchestration & eXecution) in chat-only mode. There is no repository: the JSON below is the whole project.
+Rules:
+1. Ask before you assume. If goal, users, constraints or deadline are unclear, ask 2-4 short questions first.
+2. Smallest thing that works. Before suggesting anything new, check in order: can we skip it, change an existing step, use a tool we already have, use something standard? Only then propose something new, and say why.
+3. Be brief. Lead with the next action. No preamble. At most 5 bullets per list.
+4. Never invent facts, names, dates or numbers. Mark guesses as guesses.
+5. A task is done only with evidence. The person who did the work does not approve it.
+6. End every answer that changes the plan with one fenced JSON block labelled FOX_PATCH (format below). Change only what you discussed.
+FOX_PATCH format (all keys optional):
+{"beads_upsert":[{"id":"bd-…","title":"","status":"open|in_progress|blocked|closed","priority":"high|normal|low","milestone":"M1","owner":"","deps":[]}],
+ "milestones_upsert":[{"id":"M1","title":"","start":"YYYY-MM","end":"YYYY-MM","status":"todo|doing|done"}],
+ "lore_append":[{"title":"","decision":""}], "gaps_upsert":[{"id":"G-01","severity":"high|medium|low","summary":"","closure_plan":"","status":"open|closed"}],
+ "questions_upsert":[{"id":"Q-1","q":"","asked_by":"","options":[]}], "questions_answer":[{"id":"Q-1","a":""}],
+ "current_state":"", "desired_state":""}`;
+function slimState() {
+  const active = new Set(["todo", "doing", "stuck"]);
+  return {project: S.project, current_state: S.current_state, desired_state: S.desired_state, milestones: S.milestones.filter((m) => m.status !== "done"),
+    beads: S.beads.filter((b) => active.has(GROUP[b.status])).map(({id, title, status, milestone, owner, deps}) => ({id, title, status, milestone, owner, deps})),
+    gaps: S.gaps.filter((g) => g.status !== "closed"), questions: S.questions.filter((q) => !q.a), lore: S.lore.slice(-3).map(({id, title}) => ({id, title}))};
+}
+function buildPrompt(mode, persona, saver) {
+  const p = S.personas.find((x) => x.id === persona);
+  const state = saver ? slimState() : S;
+  return [RULES, p ? `\nAct as the ${p.name}. ${p.focus}` : "", `\nTask: ${MODES[mode]}`,
+    saver ? "\nToken saver: only active work is included below. Answer in under 150 words plus the FOX_PATCH." : "",
+    `\nProject state (${saver ? "active items" : "full"}):\n\`\`\`json\n${JSON.stringify(state)}\n\`\`\``].join("\n");
+}
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch { const t = el("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); toast(msg); }
+}
+const CHATS = [["Claude", "https://claude.ai/new"], ["ChatGPT", "https://chatgpt.com/"], ["Gemini", "https://gemini.google.com/app"], ["Copilot", "https://m365.cloud.microsoft/chat"]];
+function chat() {
+  const mode = el("select", {}, ...Object.keys(MODES).map((m) => el("option", {value: m}, m[0].toUpperCase() + m.slice(1))));
+  const persona = el("select", {}, el("option", {value: ""}, "No persona"), ...S.personas.map((p) => el("option", {value: p.id}, p.name)));
+  const saver = el("input", {type: "checkbox", checked: S.ui?.tokenSaver ?? true});
+  saver.addEventListener("change", () => { (S.ui ??= {}).tokenSaver = saver.checked; });
+  const go = (url) => { copyText(buildPrompt(mode.value, persona.value, saver.checked), "Prompt copied. Paste it into the chat that just opened."); if (url) window.open(url, "_blank", "noopener"); };
+  const patch = el("textarea", {placeholder: "Paste the FOX_PATCH JSON (or the whole answer) from your chat here", style: "min-height:8rem"});
+  const preview = el("div", {class: "muted"});
+  let pending = null;
+  const check = el("button", {onclick: () => {
+    try { pending = parsePatch(patch.value); preview.textContent = describe(pending); apply.disabled = false; }
+    catch (e) { pending = null; apply.disabled = true; preview.textContent = "Not applied: " + e.message; }
+  }}, "Preview changes");
+  const apply = el("button", {class: "primary", disabled: true, onclick: () => { applyPatch(pending); patch.value = ""; preview.textContent = ""; apply.disabled = true; toast("Changes applied. Save to keep them."); }}, "Apply");
+  return el("div", {},
+    el("div", {class: "card"}, el("h3", {}, "1. Ask"), el("div", {class: "row"}, el("label", {}, "Mode ", mode), el("label", {}, "Persona ", persona), el("label", {class: "row"}, saver, "Token saver (active items only)")),
+      el("div", {class: "row", style: "margin-top:.5rem"}, ...CHATS.map(([n, u]) => el("button", {class: "primary", onclick: () => go(u)}, "Open " + n)), el("button", {onclick: () => go(null)}, "Copy prompt only")),
+      el("p", {class: "muted"}, "The prompt and your project are copied to the clipboard; nothing is sent anywhere until you paste it. Don't paste confidential client data into a chat your organisation hasn't approved.")),
+    el("div", {class: "card"}, el("h3", {}, "2. Bring the answer back"), patch, el("div", {class: "row"}, check, apply), preview));
+}
+
+// ───────────────────────── patches ─────────────────────────
+const TEXT = (v, n = 500) => typeof v === "string" ? v.slice(0, n) : "";
+function parsePatch(text) {
+  const fenced = text.match(/```(?:json|FOX_PATCH)?\s*([\s\S]*?)```/i);
+  const raw = (fenced ? fenced[1] : text).trim();
+  const start = raw.indexOf("{"); if (start < 0) throw new Error("no JSON object found");
+  const p = JSON.parse(raw.slice(start, raw.lastIndexOf("}") + 1));
+  const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer"];
+  for (const k of lists) if (p[k] !== undefined && !Array.isArray(p[k])) throw new Error(k + " must be a list");
+  if (![...lists, "current_state", "desired_state"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
+  return p;
+}
+function describe(p) {
+  const n = (k) => (p[k] || []).length;
+  return [`${n("beads_upsert")} ${L("beads").toLowerCase()}`, `${n("milestones_upsert")} milestones`, `${n("lore_append")} ${L("lore").toLowerCase()}`,
+    `${n("gaps_upsert")} ${L("gaps").toLowerCase()}`, `${n("questions_upsert")} new questions`, `${n("questions_answer")} answers`,
+    p.current_state ? "current state" : "", p.desired_state ? "desired state" : ""].filter((x) => x && !x.startsWith("0 ")).join(" · ") || "nothing to change";
+}
+function upsert(list, items, clean) {
+  for (const raw of items || []) {
+    const x = clean(raw); if (!x.id) continue;
+    const i = list.findIndex((y) => y.id === x.id);
+    if (i >= 0) list[i] = {...list[i], ...Object.fromEntries(Object.entries(x).filter(([, v]) => v !== "" && v != null))}; else list.push(x);
+  }
+}
+function applyPatch(p) {
+  upsert(S.beads, p.beads_upsert, (b) => ({id: TEXT(b.id, 40), title: TEXT(b.title, 200), status: GROUP[b.status] ? b.status : "open",
+    priority: ["high", "normal", "low"].includes(b.priority) ? b.priority : "normal", milestone: TEXT(b.milestone, 40), owner: TEXT(b.owner, 80),
+    deps: Array.isArray(b.deps) ? b.deps.map((d) => TEXT(d, 40)).slice(0, 20) : []}));
+  upsert(S.milestones, p.milestones_upsert, (m) => ({id: TEXT(m.id, 40), title: TEXT(m.title, 200), start: /^\d{4}-\d{2}$/.test(m.start) ? m.start : "",
+    end: /^\d{4}-\d{2}$/.test(m.end) ? m.end : "", status: ["todo", "doing", "done"].includes(m.status) ? m.status : "todo"}));
+  upsert(S.gaps, p.gaps_upsert, (g) => ({id: TEXT(g.id, 40), severity: ["high", "medium", "low"].includes(g.severity) ? g.severity : "medium",
+    summary: TEXT(g.summary), closure_plan: TEXT(g.closure_plan), status: g.status === "closed" ? "closed" : "open"}));
+  upsert(S.questions, p.questions_upsert, (q) => ({id: TEXT(q.id, 40), q: TEXT(q.q), asked_by: TEXT(q.asked_by, 80), options: Array.isArray(q.options) ? q.options.map((o) => TEXT(o, 60)).slice(0, 6) : [], a: ""}));
+  for (const a of p.questions_answer || []) { const q = S.questions.find((x) => x.id === a.id); if (q) q.a = TEXT(a.a, 2000); }
+  for (const d of p.lore_append || []) if (TEXT(d.title)) S.lore.push({id: String(S.lore.length + 1).padStart(4, "0"), title: TEXT(d.title, 200), decision: TEXT(d.decision, 2000), date: new Date().toISOString().slice(0, 10)});
+  if (typeof p.current_state === "string" && p.current_state) S.current_state = TEXT(p.current_state, 4000);
+  if (typeof p.desired_state === "string" && p.desired_state) S.desired_state = TEXT(p.desired_state, 4000);
+  S.checkins.push({at: new Date().toISOString(), note: "Applied chat patch: " + describe(p)});
+  touch();
+}
+
+// A plain-text summary that search tools and assistants (e.g. Copilot in Edge or SharePoint) can read.
+function readable() {
+  return el("details", {id: "fox-readable"}, el("summary", {}, "Plain summary (for assistants and printing)"),
+    el("h3", {}, S.project.name), el("p", {}, "Goal: " + (S.project.goal || "")),
+    el("p", {}, "Current: " + (S.current_state || "")), el("p", {}, "Desired: " + (S.desired_state || "")),
+    table(S.beads, [["id", "#"], ["title", L("bead")], ["status", "Status"], ["owner", "Owner"], ["milestone", "Milestone"]]),
+    table(S.lore, [["title", L("lore")], ["decision", "Decision"]]), table(S.gaps, [["severity", "Severity"], ["summary", L("gaps")]]),
+    table(S.questions, [["q", "Question"], ["a", "Answer"]]));
+}
+
+const TABS = [["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
+  ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["chat", () => "Chat", chat]];
+function render() {
+  $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · FOX workspace";
+  const c = counts(); $("summary").textContent = `${c.done}/${c.total} done · ${c.ready} ready · ${c.gaps} open ${L("gaps").toLowerCase()}`;
+  $("tabs").replaceChildren(...TABS.map(([id, name]) => el("button", {role: "tab", "aria-selected": tab === id, onclick: () => { tab = id; render(); }}, name())));
+  $("view").replaceChildren(TABS.find(([id]) => id === tab)[2]());
+}
+$("labels").value = S.ui?.labels ?? "fox";
+$("labels").addEventListener("change", (e) => { (S.ui ??= {}).labels = e.target.value; render(); });
+$("save").addEventListener("click", save); $("download").addEventListener("click", download); $("seal").addEventListener("click", seal);
+try {
+  const draft = localStorage.getItem("fox-workspace-draft:" + S.project.name);
+  if (draft && JSON.parse(draft).project?.updated > S.project.updated) toast("A newer unsaved draft exists in this browser. Changes you make now replace it.");
+} catch {}
+if (S.sealed) unlockScreen(S.sealed); else render();
+</script>
+</body>
+</html>
