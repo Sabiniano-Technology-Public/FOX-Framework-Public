@@ -20,3 +20,6 @@ Thumbs.db
 # Node (no node_modules should ever exist, but ignore defensively)
 node_modules/
 npm-debug.log*
+
+# Local FOX workspace pages (may hold task titles and decisions)
+*.local.html
