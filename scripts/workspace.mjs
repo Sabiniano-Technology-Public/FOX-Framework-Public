@@ -113,7 +113,7 @@ export function workspace(args = [], cwd = ROOT) {
 }
 
 // ───────────────────────── chat → repo ─────────────────────────
-const LISTS = ['beads_upsert', 'milestones_upsert', 'lore_append', 'gaps_upsert', 'questions_upsert', 'questions_answer', 'skills_upsert', 'reports_append'];
+const LISTS = ['beads_upsert', 'milestones_upsert', 'lore_append', 'gaps_upsert', 'questions_upsert', 'questions_answer', 'skills_upsert', 'reports_append', 'schedules_upsert', 'share_private', 'share_public'];
 
 export function parsePatch(text) {
   const fenced = text.match(/```(?:json|FOX_PATCH)?\s*([\s\S]*?)```/i);
@@ -122,7 +122,7 @@ export function parsePatch(text) {
   if (start < 0) throw new Error('no JSON object found');
   const patch = JSON.parse(raw.slice(start, raw.lastIndexOf('}') + 1));
   for (const k of LISTS) if (patch[k] !== undefined && !Array.isArray(patch[k])) throw new Error(`${k} must be a list`);
-  if (![...LISTS, 'current_state', 'desired_state'].some((k) => patch[k] !== undefined)) throw new Error('no FOX_PATCH keys');
+  if (![...LISTS, 'current_state', 'desired_state', 'theme_set'].some((k) => patch[k] !== undefined)) throw new Error('no FOX_PATCH keys');
   return patch;
 }
 
@@ -183,6 +183,8 @@ export function applyPatch(patch, { apply = false, force = false, origin = 'chat
     plan.push(`skill ${name}: ${exists ? 'replace' : 'add'}`);
   }
   for (const r of patch.reports_append || []) if (r.body) plan.push(`report: ${txt(r.title || 'Report', 80)}`);
+  if (patch.theme_set) held.push('theme_set applies in the workspace page; set whitelabel.theme colours in fox.config.yaml for the repo');
+  if (patch.share_private?.length || patch.share_public?.length || patch.schedules_upsert?.length) held.push('share_private, share_public and schedules_upsert apply in the workspace page, not the repo');
   if (patch.current_state) plan.push('current state');
   if (patch.desired_state) plan.push('desired state');
   if (!apply) return { ok: true, applied: false, changes: plan, held, next: plan.length ? 'Rerun with --apply to write these changes.' : 'Nothing to change.' };

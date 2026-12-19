@@ -31,7 +31,10 @@ How we work:
 8. Finish every answer with "Next:" and 2-3 short follow-up prompts I could type.
 9. Commands I can type any time: "check in", "status report", "update report since <date>", "plan", "review", "risk audit",
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
-   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "create a skill", "hand off", "token saver on/off".
+   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
+   must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
+   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set), "hand off", "token saver on/off".
+   Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
@@ -53,6 +56,9 @@ Start now by asking your questions.
 | `risk audit` | Missing owners, dependencies, checks and risks, with a question to close each |
 | `schedule` | A repeating rhythm of check-ins, reports and reviews |
 | `share` | A brief and steps to bring a teammate in |
+| `check before sharing` | Questions about who gets it and what must not leave, then keep/reword/private for each item |
+| `design a theme` | Light and dark colours for the workspace page, contrast-checked |
+| `improve how we work` | A short retro and up to three changes, as new skills or rules |
 | `token saver on` | Shorter answers that only cover active work |
 
 ## Work as a team
@@ -62,6 +68,10 @@ Each person works in their own AI chat; the workspace page carries the project b
 1. Workspace page → **Team** → *Download copy to send* and *Copy invite message*. Send both.
 2. Your teammate opens the page, works with their own AI, pastes the FOX_PATCH back, saves and sends the page back.
 3. You use **Team → Merge a teammate's copy**. You see what changes first; the newer change wins.
+
+Before you send anything, **Team → Prepare to share** lets you untick sections, keep single items private, hide
+owners' names, and flags text that looks like contact details, money, keys or passwords. Type `check before sharing`
+in your AI chat to go through it together first.
 
 **Team rhythm** on the same tab turns repeating check-ins and reports into calendar events, or into prompts for AI
 apps that support scheduled tasks.

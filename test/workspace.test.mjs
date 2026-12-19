@@ -15,7 +15,8 @@ const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</
 function extract(names) {
   const parts = [];
   for (const n of names) {
-    const m = script.match(new RegExp(`^(?:async )?function ${n}\\([\\s\\S]*?^}`, 'm')) || script.match(new RegExp(`^const ${n} = [\\s\\S]*?;$`, 'm'));
+    const m = script.match(new RegExp(`^(?:async )?function ${n}\\(.*\\}$`, 'm')) || script.match(new RegExp(`^(?:async )?function ${n}\\([\\s\\S]*?^}`, 'm'))
+      || script.match(new RegExp(`^const ${n} = [\\s\\S]*?;$`, 'm'));
     assert.ok(m, `found ${n} in the page script`);
     parts.push(m[0]);
   }
@@ -124,4 +125,55 @@ test('scheduled report workflow is opt-in and read-only', () => {
   assert.match(wf, /vars\.FOX_SCHEDULED_REPORT == 'on'/);
   assert.match(wf, /permissions:\n  contents: read/);
   assert.doesNotMatch(wf, /git push|contents: write/);
+});
+
+test('share scan flags contact details, money and keys, but not dates or ids', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['SECTIONS', 'SENSITIVE', 'TEXT_FIELDS', 'itemId', 'scanSensitive']) + '\nthis.scan = scanSensitive;', ctx);
+  const clean = { current_state: 'Requests arrive by email.', beads: [{ id: 'bd-1', title: 'Pilot from 2027-01-02 to 2027-03-31', updated: '2027-01-02', check: 'customer-request-portal-for-the-support-team works' }] };
+  assert.equal(ctx.scan(clean).length, 0, ctx.scan(clean).join("; "));
+  const bad = { beads: [{ id: 'bd-2', title: 'Email ana@example.com, call (555) 123-4567, budget $5,000' }],
+    lore: [{ id: '0001', decision: 'Use key ghp_abcdefghijklmnop1234 with password: hunter2 on 10.0.0.12' }] };
+  const hits = ctx.scan(bad).join('; ');
+  for (const k of ['email address in tasks bd-2', 'phone number in tasks bd-2', 'money amount in tasks bd-2', 'key or token in decisions 0001', 'password in decisions 0001', 'IP address in decisions 0001'])
+    assert.ok(hits.includes(k), k);
+});
+
+test('footer credits the FOX Framework with a link to the repo', () => {
+  assert.match(html, /<footer id="powered"[^>]*>Built with the <a href="https:\/\/github\.com\/Sabiniano-Technology-Public\/FOX-Framework-Public"[^>]*>FOX Framework<\/a><\/footer>/);
+  assert.doesNotMatch(html, /FOX framework ↗/);
+});
+
+test('How to use tab carries the current start prompt and every chat skill', () => {
+  const page = html.match(/<script id="fox-start-prompt" type="text\/plain">\n([\s\S]*?)<\/script>/)[1];
+  const start = fs.readFileSync(fileURLToPath(new URL('../chat/START.md', import.meta.url)), 'utf8').split('```text\n')[1].split('```')[0];
+  assert.equal(page, start, 'page prompt matches chat/START.md');
+  for (const name of fs.readdirSync(fileURLToPath(new URL('../chat/skills/', import.meta.url)))) assert.match(script, new RegExp(`\\["${name}", "`), `${name} listed in How to use`);
+  assert.match(script, /\["help", \(\) => "How to use", help\]/);
+  assert.match(html, /<button id="share"/);
+});
+
+test('themes: every preset is readable in light and dark, and controls are themed', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['BASE', 'PRESETS', 'lum', 'contrast']) + '\nthis.t = {BASE, PRESETS, contrast};', ctx);
+  const { BASE, PRESETS, contrast } = ctx.t;
+  for (const [name, p] of Object.entries(PRESETS)) for (const mode of ['light', 'dark']) {
+    const c = { ...BASE[mode], ...p[mode] };
+    assert.ok(contrast(c.ink, c.panel) >= 7, `${name} ${mode} text`);
+    assert.ok(contrast(c.muted, c.panel) >= 4.5, `${name} ${mode} secondary text`);
+    assert.ok(contrast(c.fox, c.panel) >= 3, `${name} ${mode} primary`);
+  }
+  assert.match(html, /option,optgroup\{background:var\(--panel\);color:var\(--ink\)\}/, 'dropdown options are themed');
+  assert.match(html, /\[data-theme=light\]\{color-scheme:light/);
+  assert.match(html, /<button id="mode"/);
+  assert.match(html, /@media \(max-width:720px\)/);
+});
+
+test('theme_set from an AI is cleaned to hex colours only', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['TOKENS', 'BASE', 'isHex', 'cleanTheme']) + '\nvar TEXT = (v, n = 500) => typeof v === "string" ? v.slice(0, n) : "";\nthis.cleanTheme = cleanTheme;', ctx);
+  const t = ctx.cleanTheme({ name: 'Brand', light: { fox: '#123ABC', bg: 'red;}</style><script>' }, dark: { ink: 'url(x)' } });
+  assert.equal(t.light.fox, '#123abc');
+  assert.equal(t.light.bg, '#f6f4f1');
+  assert.equal(t.dark.ink, '#eef1f6');
 });
