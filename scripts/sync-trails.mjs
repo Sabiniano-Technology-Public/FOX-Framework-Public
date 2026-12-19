@@ -14,8 +14,9 @@ import { listSessions } from './log-session.mjs';
 import { listStaleLore } from './lib/lore-review.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { syncMirrors } from './sync-mirrors.mjs';
+import { plan, planEnabled } from './plan.mjs';
 
-export function syncAll() {
+export async function syncAll() {
   const issues = beadsList();
   const ready = beadsReady();
   const scouts = scoutList();
@@ -54,7 +55,9 @@ export function syncAll() {
     staleLore: listStaleLore({ maxDays: cfg?.agile?.lore_review_days || 90 }),
   };
 
+  const planned = planEnabled() ? await plan([]) : null;
   updateReadmeTelemetry({
+    plan: !!planned?.ok,
     score,
     scouts: scouts.length,
     ready: ready.length,
@@ -109,7 +112,8 @@ function updateReadmeTelemetry(stats) {
   const block = [
     '<!-- FOX:STATUS:START -->',
     `**Open change proposals:** ${stats.scouts} · **Ready tasks:** ${stats.ready}/${stats.total}` +
-      ` · **Open gaps:** ${stats.openGaps ?? 0} · **Open discrepancies:** ${stats.openDiscrepancies ?? 0} · _Updated ${nowISO()}_`,
+      ` · **Open gaps:** ${stats.openGaps ?? 0} · **Open discrepancies:** ${stats.openDiscrepancies ?? 0}` +
+      (stats.plan ? ' · [**Plan & roadmap**](docs/plan/PLAN.md)' : '') + ` · _Updated ${nowISO()}_`,
     '<!-- FOX:STATUS:END -->',
   ].join('\n');
   const re = /<!-- FOX:STATUS:START -->[\s\S]*?<!-- FOX:STATUS:END -->/;

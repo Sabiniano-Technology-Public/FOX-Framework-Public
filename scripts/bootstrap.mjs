@@ -227,6 +227,8 @@ function readmeBlock() {
     '```',
     '',
     'AI agents: start with `AGENTS.md`. Build/test commands: `COMMANDS.md`.',
+    '',
+    '**Plan:** [roadmap, dependencies and decisions](docs/plan/PLAN.md) · [interactive page](docs/plan/index.html) · [open in Offidia](docs/plan/PLAN.md#open-in-offidia). Regenerate with `./bin/fox plan` (also runs on `./bin/fox sync`).',
   ].join('\n');
 }
 

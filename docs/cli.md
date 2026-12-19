@@ -157,3 +157,17 @@ Installer (`install.sh` / `install.ps1`):
 | `FOX_TARGET` | Repository to adopt FOX into (default: current directory) |
 
 The bypass variables exist for genuine false positives, not as a routine path.
+
+## Plan pages
+
+```sh
+./bin/fox plan           # write docs/plan/PLAN.md, index.html and offidia.html
+./bin/fox plan --check   # exit 1 if the committed plan is stale (for CI)
+```
+
+`PLAN.md` renders on GitHub, including private repositories, with a roadmap table, a Mermaid
+dependency graph, ready/in-progress/blocked lists and the decision log (`docs/DECISIONS.md` and
+`lore/`). `index.html` is a self-contained page for GitHub Pages. `offidia.html` is the default
+notebook export for Offidia. Task titles, owners and milestone names appear only with
+`plan.details: true` in `fox.config.yaml`. `./bin/fox sync` regenerates the plan once
+`docs/plan/PLAN.md` exists or `plan.enabled: true` is set.
