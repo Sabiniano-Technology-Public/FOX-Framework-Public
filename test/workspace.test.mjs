@@ -83,3 +83,13 @@ test('chat kit: start prompt and every chat skill have the fields assistants nee
     assert.match(start + md, new RegExp(name.replace('fox-', '')), `${name} is reachable`);
   }
 });
+
+test('README carries the same start prompt as chat/START.md, and links that resolve', () => {
+  const read = (f) => fs.readFileSync(fileURLToPath(new URL('../' + f, import.meta.url)), 'utf8');
+  const prompt = (md) => md.split('```text\n')[1].split('```')[0];
+  const readme = read('README.md');
+  assert.equal(prompt(readme), prompt(read('chat/START.md')));
+  for (const [, link] of readme.matchAll(/\]\(((?:chat\/|docs\/workspace\/)[^)#\s]+)/g)) {
+    assert.ok(fs.existsSync(fileURLToPath(new URL('../' + link, import.meta.url))), `README link ${link} exists`);
+  }
+});

@@ -1,10 +1,22 @@
 <div align="center">
   <img src="docs/assets/logo.svg" width="72" alt="FOX logo" />
   <h1>FOX — Focus Orchestration &amp; eXecution</h1>
-  <p><em>A project tracker kept as files in your Git repository.</em></p>
+  <p><em>Plan, track and report on any project with any AI: in a chat, in one HTML page, or in a Git repository.</em></p>
 
-  ![Requires](https://img.shields.io/badge/requires-git%20%2B%20node%2018%2B-informational)
-  ![Files](https://img.shields.io/badge/state-markdown%20%C2%B7%20yaml%20%C2%B7%20jsonl-blue)
+  [![Start in any AI chat](https://img.shields.io/badge/Start-in%20any%20AI%20chat-f97316?style=for-the-badge)](#start-in-any-ai-chat)
+  [![Open the workspace](https://img.shields.io/badge/Open-workspace%20page-10b981?style=for-the-badge)](https://sabiniano-technology-public.github.io/FOX-Framework-Public/workspace/fox-workspace.html)
+  [![Use in a repo](https://img.shields.io/badge/Use-in%20a%20repo-334155?style=for-the-badge&logo=git&logoColor=white)](#install)
+  [![Skills](https://img.shields.io/badge/Skills-for%20any%20AI-fbbf24?style=for-the-badge)](chat/skills/)
+
+  [![Claude](https://img.shields.io/badge/Open%20in-Claude-d97757?style=for-the-badge&logo=anthropic&logoColor=white)](https://claude.ai/new?q=Use%20the%20FOX%20framework%3A%20read%20https%3A//github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/chat/START.md%20and%20follow%20its%20start%20prompt.%20Begin%20by%20asking%20me%20your%20questions.)
+  [![ChatGPT](https://img.shields.io/badge/Open%20in-ChatGPT-10a37f?style=for-the-badge&logo=openai&logoColor=white)](https://chatgpt.com/?q=Use%20the%20FOX%20framework%3A%20read%20https%3A//github.com/Sabiniano-Technology-Public/FOX-Framework-Public/blob/main/chat/START.md%20and%20follow%20its%20start%20prompt.%20Begin%20by%20asking%20me%20your%20questions.)
+  [![Gemini](https://img.shields.io/badge/Open-Gemini-4285f4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://gemini.google.com/app)
+  [![Microsoft Copilot](https://img.shields.io/badge/Open-Copilot-0078d4?style=for-the-badge)](https://copilot.microsoft.com/)
+
+  <sub>Claude and ChatGPT open with a starter prompt filled in. For Gemini, Copilot and others, copy the prompt below and paste it.</sub>
+
+  ![Requires](https://img.shields.io/badge/repo%20mode-git%20%2B%20node%2018%2B-informational)
+  ![Chat mode](https://img.shields.io/badge/chat%20mode-nothing%20to%20install-brightgreen)
   ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
   ![MCP](https://img.shields.io/badge/MCP-server%20included-38bdf8)
 </div>
@@ -13,7 +25,85 @@
 **Open change proposals:** 1 · **Ready tasks:** 3/13 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-16T06:52:58.898Z_
 <!-- FOX:STATUS:END -->
 
-## What this is
+## Start in any AI chat
+
+No repository, no install. Works in Claude, ChatGPT, Gemini, Microsoft Copilot, and any other chat
+assistant, including local models.
+
+1. **Copy the prompt** (use the copy button on the block) and paste it into a new chat.
+2. **Answer the questions.** You get a brief, milestones, tasks, risks and a block called `FOX_PATCH`.
+3. **Keep it.** Paste each `FOX_PATCH` into the [workspace page](https://sabiniano-technology-public.github.io/FOX-Framework-Public/workspace/fox-workspace.html)
+   (**Chat → Bring the answer back**) to keep a roadmap, task board, decisions, risks, reports and skills in one file.
+
+```text
+You are my project partner, using the FOX framework (https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public).
+If you can open links, read chat/START.md and the skills in chat/skills/ there and follow them. If you can't, these rules are enough.
+
+How we work:
+1. Ask before you assume. Start by asking me at most 5 short questions in one round, each with 2-4 suggested answers:
+   what we're trying to achieve, who uses it and who decides, the deadline, constraints (budget, tools, data rules), and how we'll know it worked.
+2. Then give me: a one-paragraph brief, current state vs desired state, 2-4 milestones with months, and the first 5-8 small tasks with owners and dependencies.
+3. Smallest thing that works. Before proposing anything new, check: can we skip it, change an existing step, use a tool we already have, use something standard? Say why if something new is needed.
+4. Be brief. Lead with the next action. No preamble. At most 5 bullets per list.
+5. Never invent facts, names, dates or numbers. Mark guesses as guesses.
+6. A task is done only with evidence, and whoever did it doesn't approve it.
+7. Track everything. Whenever the plan changes, end your answer with one fenced json block starting with "FOX_PATCH" containing only what changed:
+   beads_upsert (tasks: id, title, status open|in_progress|blocked|closed, priority, milestone, owner, deps),
+   milestones_upsert (id, title, start YYYY-MM, end YYYY-MM, status todo|doing|done),
+   lore_append (decisions: title, decision), gaps_upsert (risks: id, severity, summary, closure_plan, status),
+   questions_upsert / questions_answer, skills_upsert (name, description "Use when…", steps), reports_append (title, body),
+   current_state, desired_state.
+8. Commands I can type any time: "check in", "status report", "plan", "review", "create a skill", "hand off", "token saver on/off".
+   Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
+
+Start now by asking your questions.
+```
+
+### Prompts to copy for later
+
+Type these in the same chat, or paste them into a new one together with your workspace (**Chat → Copy prompt**).
+
+| Goal | Prompt |
+|---|---|
+| Progress update | `check in` |
+| Report for your manager or client | `status report for <who>, under 150 words` |
+| Decision log or risk report | `decision log` · `risk report` |
+| Plan or re-plan | `plan the next milestone as small tasks with owners` |
+| Find problems | `review: what is missing, blocked or unverified?` |
+| Make something repeatable | `create a skill for <task you repeat>` |
+| Shorter answers | `token saver on` |
+| Chat getting long | `hand off` (then paste the result into a new chat) |
+| Bring a repo into chat | `Here is my FOX workspace page / HANDOFF.md. Onboard me and check in.` |
+
+### Make it permanent in your AI app
+
+Put the prompt above into the instructions, and add [`chat/skills/`](chat/skills/) as knowledge or skills:
+a **Claude** Project or skills, a **ChatGPT** Project or custom GPT, a **Gemini** Gem, or a **Microsoft Copilot**
+agent. Details in [`chat/START.md`](chat/START.md#make-it-stick).
+
+### Skills
+
+Skills are steps an AI follows the same way every time. They use the `SKILL.md` format, so the same file
+works in chat apps, in the workspace page and in coding agents.
+
+| Skill | Use it to |
+|---|---|
+| [`fox-start`](chat/skills/fox-start/SKILL.md) | Onboard a new or existing project in one round of questions |
+| [`fox-checkin`](chat/skills/fox-checkin/SKILL.md) | Update progress, blockers and decisions |
+| [`fox-report`](chat/skills/fox-report/SKILL.md) | Write status, decision, risk and roadmap reports |
+| [`fox-skill-maker`](chat/skills/fox-skill-maker/SKILL.md) | Turn any repeated task into a new skill |
+| [`fox-lean`](chat/skills/fox-lean/SKILL.md) | Keep solutions small and answers short (token saver) |
+| [`fox-handoff-chat`](chat/skills/fox-handoff-chat/SKILL.md) | Move to a fresh chat or another AI without losing anything |
+
+## Chat, page and repo: one project
+
+| You have | Start with | Move it |
+|---|---|---|
+| Only a chat app | The prompt above | Paste `FOX_PATCH` into the workspace page; save the page |
+| The workspace page | **Chat → Open Claude / ChatGPT / Gemini / Copilot** | The page copies your project into the prompt |
+| A Git repo | [`fox init` or `fox bootstrap`](#install) | `./bin/fox workspace` makes the page from the repo; `./bin/fox chat-import patch.json --apply` brings chat changes back |
+
+## What this is (repo mode)
 
 FOX is a single Node.js command-line tool — `./bin/fox` — that reads and writes
 project state stored as Markdown, YAML, JSON and JSONL inside a Git repository:
