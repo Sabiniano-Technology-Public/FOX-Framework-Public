@@ -142,3 +142,12 @@ test('footer credits the FOX Framework with a link to the repo', () => {
   assert.match(html, /<footer id="powered"[^>]*>Built with the <a href="https:\/\/github\.com\/Sabiniano-Technology-Public\/FOX-Framework-Public"[^>]*>FOX Framework<\/a><\/footer>/);
   assert.doesNotMatch(html, /FOX framework ↗/);
 });
+
+test('How to use tab carries the current start prompt and every chat skill', () => {
+  const page = html.match(/<script id="fox-start-prompt" type="text\/plain">\n([\s\S]*?)<\/script>/)[1];
+  const start = fs.readFileSync(fileURLToPath(new URL('../chat/START.md', import.meta.url)), 'utf8').split('```text\n')[1].split('```')[0];
+  assert.equal(page, start, 'page prompt matches chat/START.md');
+  for (const name of fs.readdirSync(fileURLToPath(new URL('../chat/skills/', import.meta.url)))) assert.match(script, new RegExp(`\\["${name}", "`), `${name} listed in How to use`);
+  assert.match(script, /\["help", \(\) => "How to use", help\]/);
+  assert.match(html, /<button id="share"/);
+});

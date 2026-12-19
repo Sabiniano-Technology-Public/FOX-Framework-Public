@@ -45,6 +45,7 @@ footer#powered{text-align:center;font-size:.8rem;padding:1.5rem 1rem 2rem;border
   <span class="grow"></span>
   <a class="star" href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener" title="If FOX helps you, a star helps others find it">★ Star on GitHub</a>
   <label class="row muted">Labels <select id="labels"><option value="plain">Plain</option><option value="fox">FOX</option></select></label>
+  <button id="share" title="Prepare a copy to send to a teammate">Share</button>
   <button id="save" class="primary" title="Chrome/Edge: write back to this file. Other browsers: download a copy.">Save</button>
   <button id="download" title="Download this workspace as one HTML file">Download</button>
   <button id="seal" title="Download a copy that needs a passphrase to open (AES-256-GCM)">Seal copy</button>
@@ -55,6 +56,36 @@ footer#powered{text-align:center;font-size:.8rem;padding:1.5rem 1rem 2rem;border
 <footer id="powered" class="muted">Built with the <a href="https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public" target="_blank" rel="noopener">FOX Framework</a></footer>
 <div id="toast" class="toast" role="status"></div>
 
+<!-- The FOX start prompt, the same as chat/START.md in the framework repo. -->
+<script id="fox-start-prompt" type="text/plain">
+You are my project partner, using the FOX framework (https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public).
+If you can open links, read chat/START.md and the skills in chat/skills/ there and follow them. If you can't, these rules are enough.
+
+How we work:
+1. Ask before you assume. Start by asking me at most 5 short questions in one round, each with 2-4 suggested answers:
+   what we're trying to achieve, who uses it and who decides, the deadline, constraints (budget, tools, data rules), and how we'll know it worked.
+2. Then give me: a one-paragraph brief, current state vs desired state, 2-4 milestones with months, and the first 5-8 small tasks with owners and dependencies.
+3. Smallest thing that works. Before proposing anything new, check: can we skip it, change an existing step, use a tool we already have, use something standard? Say why if something new is needed.
+4. Be brief. Lead with the next action. No preamble. At most 5 bullets per list.
+5. Never invent facts, names, dates or numbers. Mark guesses as guesses.
+6. A task is done only with evidence, and whoever did it doesn't approve it.
+7. Track everything. Whenever the plan changes, end your answer with one fenced json block starting with "FOX_PATCH" containing only what changed:
+   beads_upsert (tasks: id, title, status open|in_progress|blocked|closed, priority, milestone, owner, deps),
+   milestones_upsert (id, title, start YYYY-MM, end YYYY-MM, status todo|doing|done),
+   lore_append (decisions: title, decision), gaps_upsert (risks: id, severity, summary, closure_plan, status),
+   questions_upsert / questions_answer, skills_upsert (name, description "Use when…", steps), reports_append (title, body),
+   schedules_upsert (id, what, mode, cadence daily|weekly|biweekly|monthly, day MO-SU, time HH:MM, owner),
+   current_state, desired_state.
+8. Finish every answer with "Next:" and 2-3 short follow-up prompts I could type.
+9. Commands I can type any time: "check in", "status report", "update report since <date>", "plan", "review", "risk audit",
+   "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
+   "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
+   must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
+   "create a skill", "hand off", "token saver on/off". Tasks can carry "check" (how we know it's done).
+   Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
+
+Start now by asking your questions.
+</script>
 <!-- Everything the page needs is in this block. FOX writes it with `./bin/fox workspace`; you edit it here. -->
 <script id="fox-state" type="application/json">
 {"format":"fox-workspace","version":1,
@@ -92,7 +123,7 @@ footer#powered{text-align:center;font-size:.8rem;padding:1.5rem 1rem 2rem;border
 const STATE_TAG = /(<script id="fox-state" type="application\/json">)[\s\S]*?(<\/script>)/;
 const TEMPLATE = "<!doctype html>\n" + document.documentElement.outerHTML;
 let S = JSON.parse(document.getElementById("fox-state").textContent);
-let handle = null, dirty = false, tab = "overview";
+let handle = null, dirty = false, tab = (() => { try { return localStorage.getItem("fox-help-seen") ? "overview" : "help"; } catch { return "help"; } })();
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -560,7 +591,7 @@ function shareCard() {
   const all = SECTIONS.filter(([k]) => Array.isArray(S[k]) && k !== "checkins").flatMap(([k, label]) => S[k].map((x) => [itemId(x), `${label}: ${itemName(x)}`])).filter(([id]) => id);
   const pickItem = el("select", {}, el("option", {value: ""}, "Keep an item private…"), ...all.filter(([id]) => !(S.private || []).includes(id)).map(([id, n]) => el("option", {value: id}, n.slice(0, 80))));
   pickItem.addEventListener("change", () => { if (pickItem.value) { S.private = [...(S.private || []), pickItem.value]; touch(); } });
-  return el("div", {class: "card"}, el("h3", {}, "Prepare to share"),
+  return el("div", {class: "card", id: "prepare-share"}, el("h3", {}, "Prepare to share"),
     el("p", {class: "muted"}, "Shared copies only carry what you tick here. Your name, team list and private items stay with you."),
     el("div", {class: "row"}, ...SECTIONS.map(([k, label]) => { const c = el("input", {type: "checkbox", checked: o[k]}); c.addEventListener("change", () => set(k, c.checked)); return el("label", {class: "row"}, c, label); }),
       (() => { const c = el("input", {type: "checkbox", checked: o.hideOwners}); c.addEventListener("change", () => set("hideOwners", c.checked)); return el("label", {class: "row"}, c, "Hide owners' names"); })()),
@@ -698,6 +729,64 @@ function team() {
       el("button", {onclick: () => { (S.ui ??= {}).chatMode = "schedule"; tab = "chat"; render(); }}, "Have an AI suggest a rhythm")));
 }
 
+// ───────────────────────── how to use ─────────────────────────
+const SKILLS = [["fox-start", "Set up a new or existing project in one round of questions"], ["fox-checkin", "Update progress, blockers and decisions"],
+  ["fox-report", "Status, update, decision, risk and roadmap reports"], ["fox-team", "Roundtable: five personas take turns on a plan"],
+  ["fox-share-check", "Before sharing: who it's for, what must not leave, keep/reword/private"], ["fox-collaborate", "Bring in teammates and combine their updates"],
+  ["fox-schedule", "A repeating rhythm of check-ins, reports and reviews"], ["fox-skill-maker", "Turn anything you repeat into a new skill"],
+  ["fox-improve", "A short retro that becomes new skills or rules"], ["fox-lean", "Small solutions and short answers (token saver)"],
+  ["fox-handoff-chat", "Move to a fresh chat or another AI without losing anything"]];
+const COMMANDS = [["check in", "What changed, what's blocked, what needs deciding"], ["status report", "A short report for the owner"],
+  ["update report since <date>", "Only what changed since then"], ["roundtable", "Strategy, architecture, delivery, build and review take turns"],
+  ["new idea", "Follow-up questions before any tasks"], ["risk audit", "Gaps in owners, dependencies and checks"], ["check before sharing", "The share-check question loop"],
+  ["create a skill", "Make something repeatable"], ["improve how we work", "A short retro"], ["token saver on", "Shorter answers"], ["hand off", "Continue in a fresh chat"]];
+const startPrompt = () => document.getElementById("fox-start-prompt").textContent.trim();
+function goChat(mode) { (S.ui ??= {}).chatMode = mode; tab = "chat"; render(); window.scrollTo(0, 0); }
+function goShare() { tab = "team"; render(); document.getElementById("prepare-share")?.scrollIntoView({behavior: "smooth"}); }
+function help() {
+  try { localStorage.setItem("fox-help-seen", "1"); } catch {}
+  const sec = (title, ...kids) => el("div", {class: "card"}, el("h3", {}, title), ...kids);
+  const ol = (...items) => el("ol", {}, ...items.map((x) => el("li", {}, x)));
+  const link = (href, text) => el("a", {href, target: "_blank", rel: "noopener"}, text);
+  return el("div", {},
+    el("p", {}, "This page is your whole project in one file: roadmap, tasks, decisions, risks, questions, reports and skills. ",
+      "Work on it with any AI chat (Claude, ChatGPT, Gemini, Microsoft Copilot or others). Nothing to install, no account, and nothing leaves your computer until you paste or send it."),
+    sec("Start in three steps", ol(
+      "Go to Chat, pick \"Start a project\" and click Open for your AI app. The prompt and your project are copied; paste them in.",
+      "Answer the AI's questions. It replies with a plan and a block called FOX_PATCH.",
+      "Paste that reply into Chat → \"Bring the answer back\", click Preview, then Apply, then Save."),
+      el("button", {class: "primary", onclick: () => goChat("start")}, "Start a project")),
+    sec("Use it with your AI",
+      el("p", {class: "muted"}, "Each mode gives your AI a different job. Pick one in Chat, or click it here."),
+      el("div", {class: "chips"}, ...Object.entries(MODES).map(([m, [label]]) => el("button", {onclick: () => goChat(m)}, label))),
+      el("p", {class: "muted"}, "Personas: choose one in Chat (Strategic lead, Architect, Project manager, Engineer, Reviewer), or pick \"Team roundtable\" for all five in turn. Token saver sends only active work and asks for short answers.")),
+    sec("Prompts you can type in your AI chat",
+      table(COMMANDS.map(([c, d]) => ({c: el("code", {}, c), d})), [["c", "Type"], ["d", "You get"]])),
+    sec("Skills: make your AI work the FOX way every time",
+      el("p", {class: "muted"}, "Skills are short instruction files your AI follows the same way each time. Add them once to your AI app and they are there in every chat."),
+      table(SKILLS.map(([n, d]) => ({n: link(`${REPO}/blob/main/chat/skills/${n}/SKILL.md`, n), d})), [["n", "Skill"], ["d", "What it does"]]),
+      el("p", {}, el("b", {}, "Set it up once: ")),
+      ol("Copy the start prompt below.",
+        "Paste it into your AI app's instructions: a Claude Project, a ChatGPT Project or custom GPT, a Gemini Gem, or a Microsoft Copilot agent.",
+        el("span", {}, "Add the skill files as knowledge (or skills in Claude) from ", link(`${REPO}/tree/main/chat/skills`, "chat/skills"), "."),
+        "Your own skills from the Skills tab can be downloaded and added the same way."),
+      el("div", {class: "row"}, el("button", {class: "primary", onclick: () => copyText(startPrompt(), "Start prompt copied. Paste it into your AI app's instructions or a new chat.")}, "Copy start prompt"),
+        el("button", {onclick: () => goChat("skill")}, "Create a skill with an AI"), el("button", {onclick: () => { tab = "skills"; render(); }}, "Open Skills"))),
+    sec("Share and work as a team", ol(
+      "Click Share (top right) or open Team → Prepare to share. Choose what goes in; keep anything sensitive private.",
+      "Optional: pick \"Check before sharing\" in Chat to review it with your AI first.",
+      "Download copy to send, copy the invite message, and send both. Use Sealed copy for anything confidential.",
+      "Your teammate works in their own AI chat and sends the page back. Merge it in Team → Merge a teammate's copy."),
+      el("button", {onclick: goShare}, "Prepare to share")),
+    sec("Keep it safe", ol(
+      "Save often. In Chrome or Edge, Save writes back to this file; other browsers download a new copy.",
+      "Don't paste confidential client data into an AI app your organisation hasn't approved.",
+      "Before sending, check the scan line in Prepare to share. It flags contact details, money, keys and passwords, but it can't recognise names, so read through it yourself.")),
+    sec("Using a Git repo too?", el("p", {class: "muted"}, "FOX also runs in a repository with coding agents. ",
+      el("code", {}, "./bin/fox workspace"), " builds this page from the repo and ", el("code", {}, "./bin/fox chat-import"), " brings chat changes back. See ",
+      link(REPO, "the FOX Framework on GitHub"), ".")));
+}
+
 // A plain-text summary that search tools and assistants (e.g. Copilot in Edge or SharePoint) can read.
 function readable() {
   return el("details", {id: "fox-readable"}, el("summary", {}, "Plain summary (for assistants and printing)"),
@@ -708,7 +797,7 @@ function readable() {
     table(S.questions, [["q", "Question"], ["a", "Answer"]]));
 }
 
-const TABS = [["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
+const TABS = [["help", () => "How to use", help], ["overview", () => "Overview", overview], ["roadmap", () => "Roadmap", roadmap], ["board", () => L("beads"), board],
   ["decisions", () => L("lore"), decisions], ["risks", () => L("gaps"), risks], ["questions", () => L("questions"), questions], ["reports", () => "Reports", reports], ["skills", () => "Skills", skills], ["team", () => "Team", team], ["chat", () => "Chat", chat]];
 function render() {
   $("title").textContent = S.project.name || "FOX workspace"; document.title = (S.project.name || "FOX") + " · " + (S.brand?.product || "FOX") + " workspace";
@@ -718,7 +807,7 @@ function render() {
 }
 $("labels").value = S.ui?.labels ?? "plain";
 $("labels").addEventListener("change", (e) => { (S.ui ??= {}).labels = e.target.value; render(); });
-$("save").addEventListener("click", save); $("download").addEventListener("click", download); $("seal").addEventListener("click", seal);
+$("share").addEventListener("click", goShare); $("save").addEventListener("click", save); $("download").addEventListener("click", download); $("seal").addEventListener("click", seal);
 try {
   const draft = localStorage.getItem("fox-workspace-draft:" + S.project.name);
   if (draft && JSON.parse(draft).project?.updated > S.project.updated) toast("A newer unsaved draft exists in this browser. Changes you make now replace it.");
