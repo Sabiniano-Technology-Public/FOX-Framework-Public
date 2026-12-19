@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const FILE = fileURLToPath(new URL('../docs/workspace/fox-workspace.html', import.meta.url));
 const html = fs.readFileSync(FILE, 'utf8');
-const script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+const script = html.slice(html.indexOf('<script id="fox-app">') + 21, html.lastIndexOf('</script>'));
 
 // Pull named top-level functions/consts out of the page script so they can run in Node.
 function extract(names) {
@@ -176,4 +176,36 @@ test('theme_set from an AI is cleaned to hex colours only', () => {
   assert.equal(t.light.fox, '#123abc');
   assert.equal(t.light.bg, '#f6f4f1');
   assert.equal(t.dark.ink, '#eef1f6');
+});
+
+test('artifact-ready: saves through the host when offered, never saves injected markup, chat links are real links', () => {
+  assert.match(script, /host\.artifact\.publish\(serialize\(\)\)/);
+  assert.match(script, /host\.downloads\.save\(\{filename: name, data: text\}\)/);
+  assert.match(script, /function cleanTemplate\(\)/);
+  assert.doesNotMatch(script, /window\.open\(/);
+  assert.match(html, /<meta name="claude:search" content="[^"]{80,600}">/);
+});
+
+test('a canvas export (whole state) is accepted as a patch', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(extract(['parsePatch', 'stateToPatch']) + '\nthis.parsePatch = parsePatch;', ctx);
+  vm.runInContext('var S = {lore: [{title: "Old"}], questions: [{id: "Q-1"}]};', ctx);
+  const p = ctx.parsePatch(JSON.stringify({ beads: [{ id: 'bd-1', title: 'A' }], lore: [{ title: 'Old' }, { title: 'New' }], questions: [{ id: 'Q-1', a: 'yes' }, { id: 'Q-2', q: 'Why?' }] }));
+  assert.equal(p.beads_upsert.length, 1);
+  assert.equal(p.lore_append.map((d) => d.title).join(), 'New');
+  assert.equal(p.questions_upsert.map((q) => q.id).join(), 'Q-2');
+  assert.equal(p.questions_answer[0].a, 'yes');
+});
+
+test('README and chat/BUILD-APP.md carry the same live-app build prompt for each AI app', () => {
+  const read = (f) => fs.readFileSync(fileURLToPath(new URL('../' + f, import.meta.url)), 'utf8');
+  const blocks = (md) => [...md.matchAll(/```text\n(Build me a live FOX workspace app[\s\S]*?)```/g)].map((m) => m[1]);
+  const readme = blocks(read('README.md')), file = blocks(read('chat/BUILD-APP.md'));
+  assert.equal(readme.length, 4);
+  assert.deepEqual(readme, file);
+  for (const [b, app] of readme.map((b, i) => [b, ['Claude artifact', 'ChatGPT canvas', 'Gemini Canvas', 'Copilot Page'][i]])) {
+    assert.ok(b.includes(app), app);
+    for (const must of ['no external scripts', 'never as HTML', 'Export', 'Built with the FOX Framework', 'light and dark']) assert.ok(b.includes(must), `${app}: ${must}`);
+  }
+  assert.match(read('README.md'), /<details>\n<summary><b>Install: new or existing repository<\/b><\/summary>/);
 });

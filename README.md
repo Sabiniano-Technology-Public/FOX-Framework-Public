@@ -4,8 +4,8 @@
   <p><em>Plan, track and report on any project with any AI: in a chat, in one HTML page, or in a Git repository.</em></p>
 
   [![Start in any AI chat](https://img.shields.io/badge/Start-in%20any%20AI%20chat-f97316?style=for-the-badge)](#start-in-any-ai-chat)
-  [![Open the workspace](https://img.shields.io/badge/Open-workspace%20page-10b981?style=for-the-badge)](https://sabiniano-technology-public.github.io/FOX-Framework-Public/workspace/fox-workspace.html)
-  [![Use in a repo](https://img.shields.io/badge/Use-in%20a%20repo-334155?style=for-the-badge&logo=git&logoColor=white)](#install)
+  [![Open the workspace](https://img.shields.io/badge/Open-workspace%20page-10b981?style=for-the-badge)](https://sabiniano-technology-public.github.io/FOX-Framework-Public/docs/workspace/fox-workspace.html)
+  [![Use in a repo](https://img.shields.io/badge/Use-in%20a%20repo-334155?style=for-the-badge&logo=git&logoColor=white)](#use-it-in-a-git-repository)
   [![Skills](https://img.shields.io/badge/Skills-for%20any%20AI-fbbf24?style=for-the-badge)](chat/skills/)
   [![Website](https://img.shields.io/badge/Website-sabiniano.tech-090a0d?style=for-the-badge)](https://sabiniano.tech/)
 
@@ -29,6 +29,15 @@
 **Open change proposals:** 1 · **Ready tasks:** 3/13 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-16T06:52:58.898Z_
 <!-- FOX:STATUS:END -->
 
+## Pick your path
+
+| You want | Do this |
+|---|---|
+| To plan with any AI chat, with nothing to install | Copy the [start prompt](#start-in-any-ai-chat) into a new chat |
+| A live, clickable board inside Claude, ChatGPT, Gemini or Copilot | Copy a [build prompt](#build-a-live-shareable-app-in-your-ai) |
+| One file to keep, share with a team and work on offline | Open the [workspace page](https://sabiniano-technology-public.github.io/FOX-Framework-Public/docs/workspace/fox-workspace.html) and download it |
+| Coding agents and tracking in a Git repository | See [Use it in a Git repository](#use-it-in-a-git-repository) |
+
 ## Start in any AI chat
 
 No repository, no install. Works in Claude, ChatGPT, Gemini, Microsoft Copilot, and any other chat
@@ -36,7 +45,7 @@ assistant, including local models.
 
 1. **Copy the prompt** (use the copy button on the block) and paste it into a new chat.
 2. **Answer the questions.** You get a brief, milestones, tasks, risks and a block called `FOX_PATCH`.
-3. **Keep it.** Paste each `FOX_PATCH` into the [workspace page](https://sabiniano-technology-public.github.io/FOX-Framework-Public/workspace/fox-workspace.html)
+3. **Keep it.** Paste each `FOX_PATCH` into the [workspace page](https://sabiniano-technology-public.github.io/FOX-Framework-Public/docs/workspace/fox-workspace.html)
    (**Chat → Bring the answer back**) to keep a roadmap, task board, decisions, risks, reports and skills in one file.
 
 ```text
@@ -63,14 +72,16 @@ How we work:
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
    "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
    must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
-   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set), "hand off", "token saver on/off".
+   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set),
+   "build a canvas" (this project as a live app in your artifact, canvas or Copilot Page), "hand off", "token saver on/off".
    Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
 Start now by asking your questions.
 ```
 
-### Prompts to copy for later
+<details>
+<summary><b>Prompts to copy for later</b></summary>
 
 Type these in the same chat, or paste them into a new one together with your workspace (**Chat → Copy prompt**).
 
@@ -84,17 +95,24 @@ Type these in the same chat, or paste them into a new one together with your wor
 | Make something repeatable | `create a skill for <task you repeat>` |
 | Before you send it to anyone | `check before sharing` |
 | Fix how the team works | `improve how we work` |
+| A live board inside your AI app | `build a canvas` |
 | Shorter answers | `token saver on` |
 | Chat getting long | `hand off` (then paste the result into a new chat) |
 | Bring a repo into chat | `Here is my FOX workspace page / HANDOFF.md. Onboard me and check in.` |
 
-### Make it permanent in your AI app
+</details>
+
+<details>
+<summary><b>Make it permanent in your AI app</b></summary>
 
 Put the prompt above into the instructions, and add [`chat/skills/`](chat/skills/) as knowledge or skills:
 a **Claude** Project or skills, a **ChatGPT** Project or custom GPT, a **Gemini** Gem, or a **Microsoft Copilot**
 agent. Details in [`chat/START.md`](chat/START.md#make-it-stick).
 
-### Skills
+</details>
+
+<details>
+<summary><b>Skills (13)</b></summary>
 
 Skills are steps an AI follows the same way every time. They use the `SKILL.md` format, so the same file
 works in chat apps, in the workspace page and in coding agents.
@@ -113,11 +131,117 @@ works in chat apps, in the workspace page and in coding agents.
 | [`fox-share-check`](chat/skills/fox-share-check/SKILL.md) | Before sharing: who it's for, what must not leave, keep/reword/private for each item |
 | [`fox-improve`](chat/skills/fox-improve/SKILL.md) | A short retro that turns lessons into skills or rules |
 | [`fox-theme`](chat/skills/fox-theme/SKILL.md) | Design a readable light and dark colour theme for the workspace page |
+| [`fox-canvas`](chat/skills/fox-canvas/SKILL.md) | Build the workspace as a live app in a Claude artifact, ChatGPT canvas, Gemini Canvas or Copilot Page |
 
 Coding agents get the same ideas as repo skills: [`fox-report`](.agents/skills/fox-report/SKILL.md) and
 [`fox-team`](.agents/skills/fox-team/SKILL.md) (personas as subagents, with a separate reviewer).
 
-## Work as a team
+</details>
+
+## Build a live, shareable app in your AI
+
+Copy the prompt for your app into a new chat. Your AI asks a few questions, then builds a clickable FOX workspace you can share. Use the app's **Export** button to keep changes, and paste the JSON into the [workspace page](https://sabiniano-technology-public.github.io/FOX-Framework-Public/docs/workspace/fox-workspace.html) or another chat. All four prompts are also in [`chat/BUILD-APP.md`](chat/BUILD-APP.md).
+
+<details>
+<summary><b>Claude: build it in Claude artifacts</b></summary>
+
+```text
+Build me a live FOX workspace app for my project, as a Claude artifact.
+Use the FOX framework (https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public); if you can open links, follow chat/skills/fox-canvas/SKILL.md there.
+
+1. First ask me at most 5 short questions (goal, who uses it and who decides, deadline, constraints, how we'll know it
+   worked), each with 2-4 suggested answers. If I paste a FOX state JSON or a FOX_PATCH instead, use that and skip the questions.
+2. Then build one self-contained interactive HTML app: inline CSS and JavaScript, no external scripts, fonts or network
+   requests. Show every piece of my text as text, never as HTML.
+3. Tabs: Overview (goal, a readiness score with its parts, current vs desired state) · Roadmap (milestones as month bars) ·
+   Tasks (a board: To do, In progress, Blocked, Done; add, edit and move tasks; a "done when" check on each) · Decisions ·
+   Risks · Questions (answer in place) · Reports (a status report and a "what changed since" report, each with Copy) ·
+   Bring back (paste a FOX_PATCH or state JSON and apply it).
+4. A light and dark mode toggle, readable form controls and dropdowns in both, and a layout that works on a phone.
+5. Keep all data in one JSON object, with Export (shows the JSON to copy) and Import (paste JSON), so the project can move to
+   the full FOX workspace page or another AI.
+6. A footer: "Built with the FOX Framework", linking to https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.
+7. When it's built, tell me how to share it from the artifact's Share menu, and remind me to Export the JSON to keep changes.
+```
+
+</details>
+
+<details>
+<summary><b>ChatGPT: build it in ChatGPT canvas</b></summary>
+
+```text
+Build me a live FOX workspace app for my project, as a ChatGPT canvas (use canvas; if canvas isn't available, give it as one HTML code block I can preview).
+Use the FOX framework (https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public); if you can open links, follow chat/skills/fox-canvas/SKILL.md there.
+
+1. First ask me at most 5 short questions (goal, who uses it and who decides, deadline, constraints, how we'll know it
+   worked), each with 2-4 suggested answers. If I paste a FOX state JSON or a FOX_PATCH instead, use that and skip the questions.
+2. Then build one self-contained interactive HTML app: inline CSS and JavaScript, no external scripts, fonts or network
+   requests. Show every piece of my text as text, never as HTML.
+3. Tabs: Overview (goal, a readiness score with its parts, current vs desired state) · Roadmap (milestones as month bars) ·
+   Tasks (a board: To do, In progress, Blocked, Done; add, edit and move tasks; a "done when" check on each) · Decisions ·
+   Risks · Questions (answer in place) · Reports (a status report and a "what changed since" report, each with Copy) ·
+   Bring back (paste a FOX_PATCH or state JSON and apply it).
+4. A light and dark mode toggle, readable form controls and dropdowns in both, and a layout that works on a phone.
+5. Keep all data in one JSON object, with Export (shows the JSON to copy) and Import (paste JSON), so the project can move to
+   the full FOX workspace page or another AI.
+6. A footer: "Built with the FOX Framework", linking to https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.
+7. When it's built, tell me how to share it from the canvas toolbar, and remind me to Export the JSON to keep changes.
+```
+
+</details>
+
+<details>
+<summary><b>Gemini: build it in Gemini Canvas</b></summary>
+
+```text
+Build me a live FOX workspace app for my project, as a Gemini Canvas app (use Canvas and show the preview).
+Use the FOX framework (https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public); if you can open links, follow chat/skills/fox-canvas/SKILL.md there.
+
+1. First ask me at most 5 short questions (goal, who uses it and who decides, deadline, constraints, how we'll know it
+   worked), each with 2-4 suggested answers. If I paste a FOX state JSON or a FOX_PATCH instead, use that and skip the questions.
+2. Then build one self-contained interactive HTML app: inline CSS and JavaScript, no external scripts, fonts or network
+   requests. Show every piece of my text as text, never as HTML.
+3. Tabs: Overview (goal, a readiness score with its parts, current vs desired state) · Roadmap (milestones as month bars) ·
+   Tasks (a board: To do, In progress, Blocked, Done; add, edit and move tasks; a "done when" check on each) · Decisions ·
+   Risks · Questions (answer in place) · Reports (a status report and a "what changed since" report, each with Copy) ·
+   Bring back (paste a FOX_PATCH or state JSON and apply it).
+4. A light and dark mode toggle, readable form controls and dropdowns in both, and a layout that works on a phone.
+5. Keep all data in one JSON object, with Export (shows the JSON to copy) and Import (paste JSON), so the project can move to
+   the full FOX workspace page or another AI.
+6. A footer: "Built with the FOX Framework", linking to https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.
+7. When it's built, tell me how to share it with Share & export, and warn me that anyone with a shared app link can see and edit its data.
+```
+
+</details>
+
+<details>
+<summary><b>Microsoft 365 Copilot: build it in Copilot Pages</b></summary>
+
+```text
+Build me a live FOX workspace app for my project, as an interactive app in a Copilot Page (Microsoft 365 Copilot Chat: write the code so it opens as a code-enabled page).
+Use the FOX framework (https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public); if you can open links, follow chat/skills/fox-canvas/SKILL.md there.
+
+1. First ask me at most 5 short questions (goal, who uses it and who decides, deadline, constraints, how we'll know it
+   worked), each with 2-4 suggested answers. If I paste a FOX state JSON or a FOX_PATCH instead, use that and skip the questions.
+2. Then build one self-contained interactive HTML app: inline CSS and JavaScript, no external scripts, fonts or network
+   requests. Show every piece of my text as text, never as HTML.
+3. Tabs: Overview (goal, a readiness score with its parts, current vs desired state) · Roadmap (milestones as month bars) ·
+   Tasks (a board: To do, In progress, Blocked, Done; add, edit and move tasks; a "done when" check on each) · Decisions ·
+   Risks · Questions (answer in place) · Reports (a status report and a "what changed since" report, each with Copy) ·
+   Bring back (paste a FOX_PATCH or state JSON and apply it).
+4. A light and dark mode toggle, readable form controls and dropdowns in both, and a layout that works on a phone.
+5. Keep all data in one JSON object, with Export (shows the JSON to copy) and Import (paste JSON), so the project can move to
+   the full FOX workspace page or another AI.
+6. A footer: "Built with the FOX Framework", linking to https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public.
+7. When it's built, tell me how to share the page in Teams, Outlook or Microsoft 365, and that my admin may need to allow code previews in Copilot Pages.
+```
+
+</details>
+
+## Work with a team
+
+<details>
+<summary><b>Share, merge, report and keep a rhythm</b></summary>
 
 Everyone works in their own AI chat; one HTML page carries the project between you.
 
@@ -135,18 +259,28 @@ Everyone works in their own AI chat; one HTML page carries the project between y
 6. **Rhythm:** **Team rhythm** turns repeating check-ins and reports into calendar events, or prompts for AI apps
    that support scheduled tasks. In a repo, the opt-in `FOX scheduled report` workflow builds the Friday report.
 
-## Chat, page and repo: one project
+</details>
+
+<details>
+<summary><b>Chat, page and repo: one project</b></summary>
 
 | You have | Start with | Move it |
 |---|---|---|
 | Only a chat app | The prompt above | Paste `FOX_PATCH` into the workspace page; save the page |
 | The workspace page | **Chat → Open Claude / ChatGPT / Gemini / Copilot** | The page copies your project into the prompt |
 | A terminal and a repo | `./bin/fox onboard`, then `./bin/fox checkin` as you go | `./bin/fox sync` rebuilds the page and chat pack (git-ignored `*.local` files) |
-| A Git repo | [`fox init` or `fox bootstrap`](#install) | `./bin/fox workspace` makes the page from the repo; `./bin/fox chat-import patch.json --apply` brings chat changes back |
+| A Git repo | [`fox init` or `fox bootstrap`](#use-it-in-a-git-repository) | `./bin/fox workspace` makes the page from the repo; `./bin/fox chat-import patch.json --apply` brings chat changes back |
 | A chat app you set up once | `./bin/fox chat-pack` | Add `CHAT_SYSTEM.md` as instructions and `KNOWLEDGE_SNAPSHOT.md` as knowledge |
 | A manager who wants updates | `./bin/fox report update --since 2027-01-01` | Or the workspace page's **Reports** tab |
 
-## What this is (repo mode)
+</details>
+
+## Use it in a Git repository
+
+FOX is also a small Node.js command-line tool for repositories, so coding agents (Claude Code, Codex, Gemini CLI, Copilot, Cursor and others) follow the same plan with gates and tests.
+
+<details>
+<summary><b>What FOX does in a repository</b></summary>
 
 FOX is a single Node.js command-line tool — `./bin/fox` — that reads and writes
 project state stored as Markdown, YAML, JSON and JSONL inside a Git repository:
@@ -172,30 +306,10 @@ The design borrows from [OpenSpec](https://github.com/Fission-AI/OpenSpec),
 [Beads](https://github.com/gastownhall/beads) and
 [MADR](https://adr.github.io/madr/); see `ATTRIBUTION.md`.
 
-## Plan visually with Offidia
+</details>
 
-[Download the example](fox-project.html) using **Download raw file**.
-In [Offidia](https://cr545l.github.io/offidia/#p/p-start), choose
-**Import → From offidia…**. Open a task, follow its dependencies, schedule
-a deadline and link the decision to an acceptance check.
-
-```sh
-./bin/fox notebook export ../planning.html
-./bin/fox notebook review ../saved-copy.html
-```
-
-[Choose which details and docs to include](docs/notebook.md). The CLI
-previews status and priority changes locally. Git keeps the approved state.
-Use [guard plan and guard check](docs/workflow.md#review-one-staged-candidate)
-to compare three sandbox results with an independent expectation before review.
-
-
-**Open the plan from your README:** `./bin/fox plan` writes [`docs/plan/PLAN.md`](docs/plan/PLAN.md),
-a roadmap, dependency graph and decision log that GitHub renders even in private repositories, plus
-an interactive page and an Offidia download.
-Run CI on your own hardware: [self-hosted runners](docs/self-hosted-runner.md).
-
-## Install
+<details>
+<summary><b>Install: new or existing repository</b></summary>
 
 ### New repository: `fox init`
 
@@ -251,7 +365,10 @@ branch or commit, and `FOX_BIN_SHA256` aborts the install if the fetched
 `bin/fox` does not match. The script itself is fetched over HTTPS and nothing
 verifies it, so download and read it rather than piping it into a shell.
 
-## Working on a repository that uses FOX
+</details>
+
+<details>
+<summary><b>Working on a repository that uses FOX</b></summary>
 
 ```sh
 ./bin/fox doctor                 # environment and repository health
@@ -264,7 +381,10 @@ verifies it, so download and read it rather than piping it into a shell.
 ./bin/fox sync                   # regenerate TRAILS.md, REPO_MAP.md, HANDOFF.md
 ```
 
-## Core files
+</details>
+
+<details>
+<summary><b>Core files</b></summary>
 
 | File or folder | Standard term | What it holds |
 |---|---|---|
@@ -286,7 +406,10 @@ Identifiers keep their existing names (`scout`, `bead`, `lore`, …) for
 compatibility. [`docs/vocabulary.md`](docs/vocabulary.md) lists the rules a new
 identifier has to follow.
 
-## Gates
+</details>
+
+<details>
+<summary><b>Gates</b></summary>
 
 Gates are per task, attached when the task is created:
 
@@ -306,7 +429,10 @@ records the exception on it. `./bin/fox status <id> <state>` moves a task
 through `planned`, `ready`, `open`, `in_progress`, `blocked`, `in_review`,
 `closed` and `hold`.
 
-## Evidence, risk and authority
+</details>
+
+<details>
+<summary><b>Evidence, risk and authority</b></summary>
 
 ```sh
 ./bin/fox source add --kind live_read "Cluster has 3 nodes"
@@ -322,7 +448,10 @@ through `planned`, `ready`, `open`, `in_progress`, `blocked`, `in_review`,
 Source precedence, strongest first: `live_read` > `dated_result` >
 `audit_runbook` > `design_conversation` > `generated_illustration`.
 
-## Tests and hooks
+</details>
+
+<details>
+<summary><b>Tests and hooks</b></summary>
 
 `./bin/fox test` runs `test/*.test.mjs` with Node's built-in test runner. Each
 file runs in a throwaway sandbox repository, so the suite never touches this
@@ -356,7 +485,10 @@ and by `./bin/fox hooks install`. An existing hook of yours is backed up to
 ./bin/fox hooks uninstall        # removes FOX hooks, restores any original
 ```
 
-## Command reference
+</details>
+
+<details>
+<summary><b>Command reference</b></summary>
 
 `./bin/fox` with no arguments prints the full list. The main groups:
 
@@ -377,14 +509,46 @@ Adopt        bootstrap <repo> [--apply|--undo|--import-tasks|--import-gaps]
 
 Full flags: [`docs/cli.md`](docs/cli.md).
 
-## Multiple agents
+</details>
+
+<details>
+<summary><b>Multiple agents</b></summary>
 
 `./bin/fox mcp setup` writes MCP configs into `mcp/configs/` for Claude Code,
 Cursor, Gemini CLI, OpenCode/Roo, Codex and Continue.dev. They all point at the
 same stdio server, `mcp/fox-mcp.mjs`. `./bin/fox sync` regenerates the per-tool
 copies of `AGENTS.md`.
 
-## Documentation
+</details>
+
+<details>
+<summary><b>Plan visually with Offidia</b></summary>
+
+[Download the example](fox-project.html) using **Download raw file**.
+In [Offidia](https://cr545l.github.io/offidia/#p/p-start), choose
+**Import → From offidia…**. Open a task, follow its dependencies, schedule
+a deadline and link the decision to an acceptance check.
+
+```sh
+./bin/fox notebook export ../planning.html
+./bin/fox notebook review ../saved-copy.html
+```
+
+[Choose which details and docs to include](docs/notebook.md). The CLI
+previews status and priority changes locally. Git keeps the approved state.
+Use [guard plan and guard check](docs/workflow.md#review-one-staged-candidate)
+to compare three sandbox results with an independent expectation before review.
+
+
+**Open the plan from your README:** `./bin/fox plan` writes [`docs/plan/PLAN.md`](docs/plan/PLAN.md),
+a roadmap, dependency graph and decision log that GitHub renders even in private repositories, plus
+an interactive page and an Offidia download.
+Run CI on your own hardware: [self-hosted runners](docs/self-hosted-runner.md).
+
+</details>
+
+<details>
+<summary><b>Documentation</b></summary>
 
 | Page | Contents |
 |---|---|
@@ -402,6 +566,8 @@ The status board is live at
 before every deploy, so the board matches the repository. `./bin/fox pages
 on|off` only controls whether `sync` writes that snapshot on your machine.
 Nothing in the work loop depends on it.
+
+</details>
 
 ## License and credit
 

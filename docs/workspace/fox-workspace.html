@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FOX workspace</title>
+<meta name="claude:search" content="A project workspace in one page: roadmap, task board, decisions, risks, open questions, reports and skills, with buttons that hand the project to any AI chat and bring its changes back. Light and dark themes, team sharing and merging. Like a lightweight project tracker or kanban board for teams that plan with AI.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4l7 7h10l7-7-2 13-10 11L6 17z' fill='%23f97316'/%3E%3Cpath d='M11 11l5 9 5-9' fill='%23090a0d'/%3E%3C/svg%3E">
 <!-- FOX workspace: one self-contained file. Your project lives in the JSON block below.
      No network requests. Open it in a browser; in Chrome or Edge "Save" writes back to this file. -->
-<script>/* Pick light or dark before first paint, so the page never flashes the wrong colours. */
+<script id="fox-boot">/* Pick light or dark before first paint, so the page never flashes the wrong colours. */
 try { var m = localStorage.getItem("fox-theme-mode") || "system";
   document.documentElement.dataset.theme = m === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : m;
 } catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
-<style>
+<style id="fox-style">
 /* Theme tokens. Presets and custom themes overwrite these from script; these are the FOX Ember defaults. */
 :root,[data-theme=dark]{color-scheme:dark;--bg:#0b0d12;--panel:#141821;--field:#0f131b;--line:#273042;--ink:#eef1f6;--muted:#a3adbd;--fox:#f97316;--amber:#fbbf24;--ok:#10b981;--bad:#f87171;--blue:#60a5fa;--on-fox:#111;--on-amber:#111;--on-ok:#111;--shadow:0 1px 2px rgba(0,0,0,.35)}
 [data-theme=light]{color-scheme:light;--bg:#f6f4f1;--panel:#fff;--field:#fbfaf8;--line:#e2ddd5;--ink:#1c1a17;--muted:#5c574f;--fox:#c2410c;--amber:#a16207;--ok:#047857;--bad:#b91c1c;--blue:#1d4ed8;--on-fox:#fff;--on-amber:#fff;--on-ok:#fff;--shadow:0 1px 3px rgba(28,26,23,.08)}
@@ -34,6 +35,8 @@ button{cursor:pointer;background:var(--panel);font-weight:500;white-space:nowrap
 button:hover{border-color:var(--fox)}
 button.primary{background:var(--fox);border-color:var(--fox);color:var(--on-fox);font-weight:600}
 button:disabled{opacity:.5;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:.45rem .7rem;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);background:var(--panel);font-size:.92rem;font-weight:500;white-space:nowrap}
+.btn.primary{background:var(--fox);border-color:var(--fox);color:var(--on-fox);font-weight:600}.btn:hover{border-color:var(--fox)}
 :focus-visible{outline:2px solid var(--fox);outline-offset:2px}
 /* Top bar */
 .top{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
@@ -169,7 +172,8 @@ How we work:
    "new idea", "roundtable" (Strategic lead, Architect, Project manager, Engineer and Reviewer answer in turn, each building on the last),
    "schedule" (a repeating rhythm, as schedules_upsert), "share" (bring in a teammate), "check before sharing" (ask who it's for and what
    must not leave, then propose keep/reword/private per item; share_private lists ids to leave out), "improve how we work",
-   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set), "hand off", "token saver on/off".
+   "create a skill", "design a theme" (light and dark colours, contrast-checked, as theme_set),
+   "build a canvas" (this project as a live app in your artifact, canvas or Copilot Page), "hand off", "token saver on/off".
    Tasks can carry "check" (how we know it's done).
    Token saver: answer in under 150 words, only mention active work, skip explanations unless I ask.
 
@@ -207,10 +211,31 @@ Start now by asking your questions.
  "schedules":[{"id":"S-1","what":"Weekly check-in","mode":"checkin","cadence":"weekly","day":"MO","time":"09:00","owner":""},{"id":"S-2","what":"Friday update report","mode":"report","cadence":"weekly","day":"FR","time":"15:00","owner":""}],
  "checkins":[]}
 </script>
-<script>
+<script id="fox-app">
 "use strict";
 const STATE_TAG = /(<script id="fox-state" type="application\/json">)[\s\S]*?(<\/script>)/;
-const TEMPLATE = "<!doctype html>\n" + document.documentElement.outerHTML;
+// The page saves itself by writing its state into a copy of its own HTML. Build that copy from the page's own
+// parts only, so anything a host injected (an artifact runtime, an extension) is never saved back.
+function cleanTemplate() {
+  const doc = document.documentElement.cloneNode(true);
+  doc.removeAttribute("data-theme"); doc.removeAttribute("style");
+  for (const n of [...doc.querySelector("head").children])
+    if (!n.matches('meta[charset],meta[name=viewport],meta[name="claude:search"],title,link[rel=icon],#fox-boot,#fox-style')) n.remove();
+  for (const n of [...doc.querySelector("body").children])
+    if (!n.matches(".top,#view,#powered,#toast,#fox-start-prompt,#fox-state,#fox-app")) n.remove();
+  for (const id of ["tabs", "view", "summary", "saved"]) doc.querySelector("#" + id)?.replaceChildren();
+  doc.querySelector("#title").textContent = "FOX workspace"; doc.querySelector("#mode").textContent = "Auto";
+  doc.querySelector("#more")?.removeAttribute("open"); doc.querySelector("#toast")?.removeAttribute("style");
+  return "<!doctype html>\n" + doc.outerHTML;
+}
+const TEMPLATE = cleanTemplate();
+// Inside a Claude artifact the page can't start downloads or write files itself. When the host offers them,
+// Save publishes a new version of the artifact and downloads go through the host's save prompt.
+const host = {artifact: null, downloads: null};
+if (window.claude?.use) {
+  window.claude.use("artifact").then((a) => { host.artifact = a; if (a) document.getElementById("save").title = "Save a new version of this artifact"; }).catch(() => {});
+  window.claude.use("downloads").then((d) => { host.downloads = d; }).catch(() => {});
+}
 let S = JSON.parse(document.getElementById("fox-state").textContent);
 let handle = null, dirty = false, tab = (() => { try { return localStorage.getItem("fox-help-seen") ? "overview" : "help"; } catch { return "help"; } })();
 const $ = (id) => document.getElementById(id);
@@ -237,8 +262,17 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display
 function touch() { S.project.updated = new Date().toISOString().slice(0, 10); if (me()) S.project.updated_by = me(); dirty = true; $("saved").textContent = "Unsaved changes"; try { localStorage.setItem("fox-workspace-draft:" + S.project.name, JSON.stringify(S)); } catch {} render(); }
 function serialize() { const json = JSON.stringify(S, null, 1).replaceAll("<", "\\u003c"); return TEMPLATE.replace(STATE_TAG, (_, a, b) => a + "\n" + json + "\n" + b); }
 function fileName() { return (S.project.name || "fox-workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".html"; }
-function download() { const a = el("a", {href: URL.createObjectURL(new Blob([serialize()], {type: "text/html"})), download: fileName()}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); dirty = false; $("saved").textContent = "Downloaded"; }
+async function download() { if (await downloadText(serialize(), fileName(), "text/html")) { dirty = false; $("saved").textContent = "Downloaded"; } }
 async function save() {
+  if (host.artifact) {
+    try { await host.artifact.publish(serialize()); dirty = false; $("saved").textContent = "Saved"; }
+    catch (e) {
+      if (e?.code === "conflict") toast("Someone saved first. The page is reloading with their version; make your change again.");
+      else if (["not_granted", "not_writer"].includes(e?.code)) toast("You can view this workspace but not change it. Use More → Download a copy.");
+      else toast("Couldn't save (" + (e?.code || "error") + "). Use More → Download a copy.");
+    }
+    return;
+  }
   if (!window.showSaveFilePicker) return download();
   try {
     handle ??= await showSaveFilePicker({suggestedName: fileName(), types: [{description: "FOX workspace", accept: {"text/html": [".html"]}}]});
@@ -270,7 +304,7 @@ async function seal() {
     const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await keyFrom(d.get("p"), salt), new TextEncoder().encode(JSON.stringify(S))));
     const sealed = {format: "fox-workspace", version: 1, sealed: {alg: "AES-256-GCM/PBKDF2-SHA256-310000", salt: b64(salt), iv: b64(iv), data: b64(ct)}, project: {name: S.project.name}};
     const html = TEMPLATE.replace(STATE_TAG, (_, a, b) => a + "\n" + JSON.stringify(sealed) + "\n" + b);
-    const a = el("a", {href: URL.createObjectURL(new Blob([html], {type: "text/html"})), download: fileName().replace(/\.html$/, "-sealed.html")}); a.click();
+    await downloadText(html, fileName().replace(/\.html$/, "-sealed.html"), "text/html");
     toast("Sealed copy downloaded."); render();
   });
   box.replaceChildren(f);
@@ -438,6 +472,7 @@ const MODES = {
   improve: ["Improve how we work", "Run a short retro: ask what slowed us down and what worked (2 questions), then propose at most 3 changes to how we work. Each change is either a new or improved skill (skills_upsert) or a decision (lore_append). Keep what works."],
   share: ["Check before sharing", "I want to share this workspace. Run the share check: ask who it is going to, what they need from it, and what must not leave (client names, prices, personal data, credentials, internal disagreements). Then go through the project and, for each item that could be a problem, propose: keep, reword, or keep private. Refer to items by id; never repeat a secret in your answer. After I confirm, return a FOX_PATCH with the rewordings in the usual upserts and the ids to leave out in share_private."],
   theme: ["Design a theme", "Help me create a colour theme for this workspace. Ask 3 short questions (brand colours or mood, light, dark or both, accessibility needs). Then propose light and dark palettes with keys bg, panel, field, line, ink, muted, fox (primary), amber (accent) as #rrggbb. Check contrast: ink at least 7:1 on bg and panel, muted at least 4.5:1 on panel, fox at least 3:1 on panel. Show the ratios, then return it in theme_set."],
+  canvas: ["Build a live canvas", "Build this project as an interactive app in your canvas, artifact or page (Claude artifact, ChatGPT canvas, Gemini Canvas, Microsoft 365 Copilot Pages). One self-contained HTML file, inline CSS and JS, no network requests, all text rendered as text. Start from the project state below. Tabs: Overview (goal, readiness, current vs desired state), Roadmap (milestones as month bars), Tasks (board: To do, In progress, Blocked, Done; add, move, done-when check), Decisions, Risks, Questions (answer in place), Reports (status report text with Copy), Bring back (paste a FOX_PATCH and apply it). Light and dark toggle with readable controls in both, phone-friendly layout, an Export button that shows the full state JSON to copy, and a footer: Built with the FOX Framework, linking to https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public. Don't end with a FOX_PATCH; tell me how to open and share it in this app."],
   review: ["Review", "Review the tasks, risks and decisions. List what is missing, blocked or unverified, most important first."],
   skill: ["Create a skill", "Help me turn something I repeat into a FOX skill. Ask what triggers it, the steps, what good output looks like and one example. Return it in skills_upsert: name in lowercase-with-hyphens, a description starting 'Use when', and 3-7 steps."],
   handoff: ["Hand off", "Compress this conversation into a handoff: record decisions in lore_append, answer closed questions, and write a short prompt I can paste to start a fresh chat."],
@@ -487,7 +522,7 @@ function chat() {
   const saver = el("input", {type: "checkbox", checked: S.ui?.tokenSaver ?? true});
   saver.addEventListener("change", () => { (S.ui ??= {}).tokenSaver = saver.checked; });
   const note = el("textarea", {placeholder: "What's on your mind? (optional: an idea, an update, a question)", style: "min-height:3rem;margin-top:.5rem"});
-  const go = (url) => { copyText(buildPrompt(mode.value, persona.value, saver.checked, note.value.trim()), "Prompt copied. Paste it into the chat that just opened."); if (url) window.open(url, "_blank", "noopener"); };
+  const go = (url) => { copyText(buildPrompt(mode.value, persona.value, saver.checked, note.value.trim()), url ? "Prompt copied. Paste it into the chat that just opened." : "Prompt copied. Paste it into your AI chat."); };
   const patch = el("textarea", {placeholder: "Paste the FOX_PATCH JSON (or the whole answer) from your chat here", style: "min-height:8rem"});
   const preview = el("div", {class: "muted"});
   let pending = null;
@@ -498,7 +533,7 @@ function chat() {
   const apply = el("button", {class: "primary", disabled: true, onclick: () => { applyPatch(pending); patch.value = ""; preview.textContent = ""; apply.disabled = true; toast("Changes applied. Save to keep them."); }}, "Apply");
   return el("div", {},
     el("div", {class: "card"}, el("h3", {}, "1. Ask"), el("div", {class: "row"}, el("label", {}, "Mode ", mode), el("label", {}, "Persona ", persona), el("label", {class: "row"}, saver, "Token saver (active items only)")), note,
-      el("div", {class: "row", style: "margin-top:.5rem"}, ...CHATS.map(([n, u]) => el("button", {class: "primary", onclick: () => go(u)}, "Open " + n)), el("button", {onclick: () => go(null)}, "Copy prompt only")),
+      el("div", {class: "row", style: "margin-top:.5rem"}, ...CHATS.map(([n, u]) => el("a", {class: "btn primary", href: u, target: "_blank", rel: "noopener", onclick: () => go(u)}, "Open " + n)), el("button", {onclick: () => go(null)}, "Copy prompt only")),
       el("p", {class: "muted"}, "The prompt and your project are copied to the clipboard; nothing is sent anywhere until you paste it. Don't paste confidential client data into a chat your organisation hasn't approved."),
       el("p", {class: "muted"}, "Like FOX? ", el("a", {href: REPO, target: "_blank", rel: "noopener"}, "Star it on GitHub"), " so others can find it.")),
     el("div", {class: "card"}, el("h3", {}, "2. Bring the answer back"), patch, el("div", {class: "row"}, check, apply), preview));
@@ -514,8 +549,21 @@ function parsePatch(text) {
   const lists = ["beads_upsert", "milestones_upsert", "lore_append", "gaps_upsert", "questions_upsert", "questions_answer", "skills_upsert", "reports_append", "schedules_upsert", "share_private", "share_public"];
   for (const k of lists) if (p[k] !== undefined && !Array.isArray(p[k])) throw new Error(k + " must be a list");
   if (p.theme_set !== undefined && (typeof p.theme_set !== "object" || Array.isArray(p.theme_set))) throw new Error("theme_set must be an object");
-  if (![...lists, "current_state", "desired_state", "theme_set"].some((k) => p[k] !== undefined)) throw new Error("no FOX_PATCH keys");
+  if (![...lists, "current_state", "desired_state", "theme_set"].some((k) => p[k] !== undefined)) {
+    if (Array.isArray(p.beads) || Array.isArray(p.milestones)) return stateToPatch(p);
+    throw new Error("no FOX_PATCH keys");
+  }
   return p;
+}
+// A canvas's Export gives the whole project state, not a patch. Turn it into one: upsert everything with an id,
+// add decisions and questions that are new, and take answers.
+function stateToPatch(o) {
+  const has = (list, x, k) => (list || []).some((y) => y[k] === x[k]);
+  return {beads_upsert: o.beads || [], milestones_upsert: o.milestones || [], gaps_upsert: o.gaps || [],
+    lore_append: (o.lore || []).filter((d) => d.title && !has(S.lore, d, "title")),
+    questions_upsert: (o.questions || []).filter((q) => q.id && !has(S.questions, q, "id")),
+    questions_answer: (o.questions || []).filter((q) => q.id && q.a).map((q) => ({id: q.id, a: q.a})),
+    ...(o.current_state ? {current_state: o.current_state} : {}), ...(o.desired_state ? {desired_state: o.desired_state} : {})};
 }
 function describe(p) {
   const n = (k) => (p[k] || []).length;
@@ -573,7 +621,14 @@ function statusReport() {
     "## Risks", list(openGaps, (g) => `[${g.severity}] ${g.summary}${g.closure_plan ? " → " + g.closure_plan : ""}`), "",
     "## Decisions needed", list(S.questions.filter((q) => !q.a), (q) => q.q), "", "## Recent decisions", list(S.lore.slice(-3), (d) => `${d.title}: ${d.decision}`)].join("\n");
 }
-function downloadText(text, name, type = "text/markdown") { const a = el("a", {href: URL.createObjectURL(new Blob([text], {type})), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+async function downloadText(text, name, type = "text/markdown") {
+  if (host.downloads) {
+    try { await host.downloads.save({filename: name, data: text}); return true; }
+    catch (e) { if (e?.code !== "declined") toast("Couldn't save the file here (" + (e?.code || "error") + "). Use Copy instead."); return false; }
+  }
+  const a = el("a", {href: URL.createObjectURL(new Blob([text], {type})), download: name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return true;
+}
 // "What changed since…" built from the dates the page stamps on every change.
 function updateReport(since) {
   const after = (x) => (x.updated || x.created || x.date || "") >= since;
@@ -827,11 +882,11 @@ const SKILLS = [["fox-start", "Set up a new or existing project in one round of 
   ["fox-share-check", "Before sharing: who it's for, what must not leave, keep/reword/private"], ["fox-collaborate", "Bring in teammates and combine their updates"],
   ["fox-schedule", "A repeating rhythm of check-ins, reports and reviews"], ["fox-skill-maker", "Turn anything you repeat into a new skill"],
   ["fox-improve", "A short retro that becomes new skills or rules"], ["fox-lean", "Small solutions and short answers (token saver)"],
-  ["fox-handoff-chat", "Move to a fresh chat or another AI without losing anything"], ["fox-theme", "Design a readable light and dark colour theme"]];
+  ["fox-handoff-chat", "Move to a fresh chat or another AI without losing anything"], ["fox-theme", "Design a readable light and dark colour theme"], ["fox-canvas", "Build this workspace as a live app in your AI's canvas"]];
 const COMMANDS = [["check in", "What changed, what's blocked, what needs deciding"], ["status report", "A short report for the owner"],
   ["update report since <date>", "Only what changed since then"], ["roundtable", "Strategy, architecture, delivery, build and review take turns"],
   ["new idea", "Follow-up questions before any tasks"], ["risk audit", "Gaps in owners, dependencies and checks"], ["check before sharing", "The share-check question loop"],
-  ["create a skill", "Make something repeatable"], ["improve how we work", "A short retro"], ["design a theme", "A light and dark colour theme, contrast-checked"], ["token saver on", "Shorter answers"], ["hand off", "Continue in a fresh chat"]];
+  ["create a skill", "Make something repeatable"], ["improve how we work", "A short retro"], ["design a theme", "A light and dark colour theme, contrast-checked"], ["build a canvas", "A live version of this workspace inside your AI app"], ["token saver on", "Shorter answers"], ["hand off", "Continue in a fresh chat"]];
 const startPrompt = () => document.getElementById("fox-start-prompt").textContent.trim();
 function goChat(mode) { (S.ui ??= {}).chatMode = mode; tab = "chat"; render(); window.scrollTo(0, 0); }
 function goShare() { tab = "team"; render(); document.getElementById("prepare-share")?.scrollIntoView({behavior: "smooth"}); }
@@ -864,6 +919,13 @@ function help() {
         "Your own skills from the Skills tab can be downloaded and added the same way."),
       el("div", {class: "row"}, el("button", {class: "primary", onclick: () => copyText(startPrompt(), "Start prompt copied. Paste it into your AI app's instructions or a new chat.")}, "Copy start prompt"),
         el("button", {onclick: () => goChat("skill")}, "Create a skill with an AI"), el("button", {onclick: () => { tab = "skills"; render(); }}, "Open Skills"))),
+    sec("Build it in your AI app's canvas",
+      el("p", {class: "muted"}, "Claude artifacts, ChatGPT canvas, Gemini Canvas and Microsoft 365 Copilot Pages can each run a live version of this workspace inside the app. Pick \"Build a live canvas\" in Chat; your project goes with the prompt."),
+      table([["Claude", "Ask for an artifact. Share it from the artifact's Share menu."], ["ChatGPT", "Ask it to use canvas (or an HTML preview). Share from the canvas toolbar."],
+        ["Gemini", "Open Canvas, then Preview. A shared app link lets anyone with it see and edit the app's data."],
+        ["Microsoft 365 Copilot", "Ask for an interactive page; it opens in Copilot Pages. Your admin may need to allow code previews."]].map(([a, h]) => ({a, h})), [["a", "App"], ["h", "How"]]),
+      el("p", {class: "muted"}, "Bring changes back with the canvas's Export button: paste its JSON into Chat → Bring the answer back here."),
+      el("button", {class: "primary", onclick: () => goChat("canvas")}, "Build a live canvas")),
     sec("Share and work as a team", ol(
       "Click Share (top right) or open Team → Prepare to share. Choose what goes in; keep anything sensitive private.",
       "Optional: pick \"Check before sharing\" in Chat to review it with your AI first.",
@@ -971,6 +1033,19 @@ function customizeTheme(k, v) {
 }
 
 // ───────────────────────── settings ─────────────────────────
+// Start over without the example: keeps personas, skills, theme and labels. Two clicks, because there are no dialogs.
+function newProjectCard() {
+  let armed = false;
+  const name = el("input", {type: "text", placeholder: "New project name", "aria-label": "New project name"});
+  const go = el("button", {onclick: () => {
+    if (!armed) { armed = true; go.textContent = "Click again: this clears tasks, decisions and risks"; return; }
+    S = {format: "fox-workspace", version: 1, project: {name: name.value.trim() || "New project", goal: "", updated: today()}, current_state: "", desired_state: "",
+      milestones: [], beads: [], scouts: [], lore: [], gaps: [], questions: [], personas: S.personas, skills: S.skills || [], reports: [], team: [], schedules: [], checkins: [],
+      ui: {labels: S.ui?.labels, themePreset: S.ui?.themePreset}, ...(S.theme ? {theme: S.theme} : {}), ...(S.brand ? {brand: S.brand} : {})};
+    tab = "chat"; (S.ui ??= {}).chatMode = "start"; touch(); toast("Empty project ready. Pick an AI app to start, then Save.");
+  }}, "Start an empty project");
+  return el("div", {class: "card"}, el("h3", {}, "New project"), el("p", {class: "muted"}, "Clear the example (or this project) and start again. Download a copy first if you want to keep it."), el("div", {class: "row"}, name, go));
+}
 function settings() {
   const mode = themeMode(), cur = S.ui?.themePreset || "ember", now = resolved(), pal = palette();
   const all = [...Object.entries(PRESETS).map(([k, t]) => [k, t.label, {...BASE[now], ...t[now]}]), ...(S.theme ? [["custom", S.theme.name || "Custom", {...BASE[now], ...S.theme[now]}]] : [])];
@@ -997,6 +1072,7 @@ function settings() {
       el("div", {class: "row"}, el("button", {class: "primary", onclick: () => goChat("theme")}, "Design a theme with an AI"),
         el("button", {onclick: () => copyText(JSON.stringify({theme_set: S.theme || {name: PRESETS[cur]?.label, light: palette("light"), dark: palette("dark")}}, null, 1), "Theme copied as a FOX_PATCH.")}, "Copy theme"),
         S.theme ? el("button", {onclick: () => { delete S.theme; (S.ui ??= {}).themePreset = "ember"; applyTheme(); touch(); }}, "Remove custom theme") : null)),
+    newProjectCard(),
     el("div", {class: "card"}, el("h3", {}, "Words"), labels),
     el("div", {class: "card"}, el("h3", {}, "You"), el("div", {class: "row"}, name)));
 }
