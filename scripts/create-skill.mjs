@@ -1,10 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { p } from './lib/paths.mjs';
 
 export function createSkill(name) {
   const dir = p('.agents/skills', `fox-${name}`);
   fs.mkdirSync(dir, { recursive: true });
-  const skillFile = p(dir, 'SKILL.md');
+  const skillFile = path.join(dir, 'SKILL.md');
   if (!fs.existsSync(skillFile)) {
     fs.writeFileSync(
       skillFile,
@@ -33,6 +34,6 @@ export async function installSkill(ownerRepoSkill) {
   const text = await res.text();
   const dir = p('.agents/skills', skillName);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(p(dir, 'SKILL.md'), text);
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), text);
   return dir;
 }

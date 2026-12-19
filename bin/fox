@@ -515,6 +515,18 @@ async function main() {
       if (!result.ok) process.exitCode = 1;
       break;
     }
+    case 'workspace': {
+      const result = (await import('../scripts/workspace.mjs')).workspace(rest, INVOCATION_CWD);
+      out(result);
+      if (!result.ok) process.exitCode = 1;
+      break;
+    }
+    case 'chat-import': {
+      const result = (await import('../scripts/workspace.mjs')).chatImport(rest, INVOCATION_CWD);
+      out(result);
+      if (!result.ok) process.exitCode = 1;
+      break;
+    }
     case 'plan': {
       const result = await (await import('../scripts/plan.mjs')).plan(rest);
       out(result);
@@ -601,6 +613,8 @@ Usage: ./bin/fox <command> [args]
   Quality      contract | eval | sweep | tdd | size [--base ref] [--max-files N] [--max-lines N]
   Review       guard plan <id> <expected-sha256> | guard check <id> <pin> < report.json
   Plan         plan [--check] — docs/plan/PLAN.md (Mermaid), index.html, offidia.html
+  Chat         workspace [out.html] [--name X] — one-page workspace for any AI chat (chat/START.md)
+               chat-import <patch.json|-> [--apply] [--force] — bring a chat's FOX_PATCH into the repo
   Offidia      notebook export <new.html> [--details] [--doc file.md] | notebook review <saved.html>
   Evidence     source add|list|precedence | discrepancy add|resolve|list
   Risk         gap add|resolve|list
