@@ -5,23 +5,22 @@ on:
 
 jobs:
   dispatch:
-    if: startsWith(github.event.comment.body, '/fox')
-    # Self-hosted: set repository variable FOX_RUNS_ON, e.g. ["self-hosted","linux"]. See docs/self-hosted-runner.md.
-    runs-on: ${{ fromJSON(vars.FOX_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR') &&
+      (github.event.comment.body == '/fox score' || github.event.comment.body == '/fox digest')
+    runs-on: [self-hosted, fox-public-ephemeral, linux]
     permissions:
-      issues: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Run requested fox subcommand
-        env:
-          COMMENT: ${{ github.event.comment.body }}
-        run: |
-          SUB=$(echo "$COMMENT" | awk '{print $2}')
-          case "$SUB" in
-            score) node bin/fox score ;;
-            digest) node bin/fox digest ;;
-            *) echo "Unsupported /fox subcommand in CI context: $SUB" ;;
-          esac
+      - if: github.event.comment.body == '/fox score'
+        run: node bin/fox score
+      - if: github.event.comment.body == '/fox digest'
+        run: node bin/fox digest

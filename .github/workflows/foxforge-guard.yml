@@ -1,0 +1,183 @@
+# FoxForge Guard · public framework profile v1
+# Read-only evidence. Preserve existing tests and independent human review.
+name: FoxForge Guard
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+jobs:
+  foxforge-guard:
+    if: >-
+      github.repository == 'Sabiniano-Technology-Public/FOX-Framework-Public' &&
+      github.event.repository.private == false &&
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.id == github.event.repository.id &&
+        github.base_ref == github.event.repository.default_branch) ||
+       (github.event_name == 'push' &&
+        github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
+    runs-on: [self-hosted, fox-public-ephemeral, linux, X64]
+    timeout-minutes: 6
+    steps:
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: 1.85.1
+          targets: x86_64-unknown-linux-musl
+      - name: Compile isolated policy without checking out repository code
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d "$RUNNER_TEMP/foxforge.XXXXXXXX")"
+          cd "$dir"
+          rustc --edition 2021 --target x86_64-unknown-linux-musl -C linker=rust-lld -D warnings -o guard - <<'RS'
+          #![forbid(unsafe_code)]
+          use std::{env, process::ExitCode};
+          fn fact(key: &str) -> String {
+              env::var(key).expect("missing Guard evidence")
+          }
+          fn check() -> Result<&'static str, &'static str> {
+              let same = |k: &str, j: &str| fact(k) == fact(j);
+              let oid = |k: &str| {
+                  let s = fact(k);
+                  s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()) && s != "0".repeat(40)
+              };
+              if fact("private") != "False" || fact("runner").is_empty()
+                  || fact("hosted_here") != "True" || !oid("tip") {
+                  return Err("public origin or self-hosted identity mismatch");
+              }
+              if fact("event") == "push" {
+                  if fact("forced") != "False" { return Err("forced update"); }
+                  if fact("created") == "True" { return Err("unexpected branch creation"); }
+              }
+              if !same("repo", "origin") || !same("repo", "target")
+                  || !same("branch", "destination") || !oid("head") {
+                  return Err("unexpected pull request source or target");
+              }
+              match fact("event").as_str() {
+                  "pull_request" => {
+                      if fact("state") != "open" || fact("draft") != "False" || !oid("base")
+                          || !same("expected_pr", "number") || !same("head", "tip")
+                          || !same("base", "expected_base") || !same("base", "live_base") {
+                          return Err("draft, closed, or stale PR");
+                      }
+                      Ok("current public PR head and base")
+                  }
+                  "push" => {
+                      if !same("tip", "merged_tip") || !oid("before") || fact("state") != "closed"
+                          || !same("before", "first_parent") || !(fact("parents") == "1"
+                          || (fact("parents") == "2" && same("head", "second_parent"))) {
+                          return Err("unverified merge or unsupported rewrite");
+                      }
+                      if fact("prior") != "success" || !same("tested", "head")
+                          || fact("prior_runner").is_empty() || fact("prior_local") != "True"
+                          || fact("timely") != "True" {
+                          return Err("missing pre-merge self-hosted Guard success");
+                      }
+                      Ok("linked merge and pre-merge Guard verified")
+                  }
+                  _ => Err("unsupported event"),
+              }
+          }
+          fn main() -> ExitCode {
+              match check() {
+                  Ok(reason) => { println!("Guard PASS · {reason} · no write authority"); ExitCode::SUCCESS }
+                  Err(reason) => { eprintln!("Guard STOP · {reason}"); ExitCode::FAILURE }
+              }
+          }
+          RS
+          echo "FOX_GUARD_BIN=$dir/guard" >> "$GITHUB_ENV"
+      - name: Check live PR or audit the default branch update
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$FOX_GUARD_BIN"; rmdir "$(dirname "$FOX_GUARD_BIN")" || true' EXIT
+          python3 -IB - <<'PY'
+          import datetime, json, os, re, subprocess
+          from urllib.parse import quote
+          from urllib.request import Request, urlopen
+          env = os.environ
+          def stop(reason):
+              raise SystemExit("Guard STOP · " + reason)
+          def get(path):
+              req = Request("https://api.github.com/repos/" + env["GITHUB_REPOSITORY"] + ("/" + path if path else ""),
+                            headers={"Authorization": "Bearer " + env["GH_TOKEN"]})
+              with urlopen(req, timeout=20) as stream:
+                  return json.loads(stream.read(4_000_000))
+          def only(rows):
+              if len(rows) != 1:
+                  stop("missing or ambiguous GitHub evidence")
+              return rows[0]
+          def oid(value):
+              if not re.fullmatch("[0-9a-f]{40}", value):
+                  stop("invalid commit")
+              return value
+          def job(run, tip):
+              result = get("actions/runs/" + str(run) + "/jobs?per_page=2")
+              j = only(result["jobs"])
+              if result["total_count"] != 1 or j["run_id"] != run or j["head_sha"] != tip:
+                  stop("job identity mismatch")
+              return j["runner_name"] or "", {"self-hosted", "fox-public-ephemeral"} <= set(j["labels"]), j
+          def send():
+              status = subprocess.run([env["FOX_GUARD_BIN"]], env={k: str(v) for k,v in facts.items()})
+              raise SystemExit(status.returncode)
+          def timestamp(s):
+              return datetime.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ")
+          with open(env["GITHUB_EVENT_PATH"]) as file:
+              event = json.load(file)
+          repo = event["repository"]
+          branch = repo["default_branch"]
+          kind = env["GITHUB_EVENT_NAME"]
+          if repo["full_name"] != env["GITHUB_REPOSITORY"] or str(repo["id"]) != env["GITHUB_REPOSITORY_ID"]:
+              stop("repository mismatch")
+          tip = oid(event["pull_request"]["head"]["sha"] if kind == "pull_request" else event["after"])
+          runner, local, current = job(int(env["GITHUB_RUN_ID"]), tip)
+          if not runner or runner != env["RUNNER_NAME"] or current["run_attempt"] != int(env["GITHUB_RUN_ATTEMPT"]):
+              stop("unexpected runner or run attempt")
+          facts = dict(private=repo["private"], repo=repo["id"], event=kind, branch=branch,
+                       tip=tip, runner=runner, hosted_here=local)
+          if kind == "pull_request":
+              number = int(event["number"])
+              pr = get("pulls/" + str(number))
+              base = get("branches/" + quote(branch, safe=""))["commit"]["sha"]
+              facts.update(expected_pr=number, expected_base=event["pull_request"]["base"]["sha"],
+                           live_base=base, base=pr["base"]["sha"], draft=pr["draft"])
+          elif kind == "push" and event["ref"] == "refs/heads/" + branch:
+              commit = get("commits/" + tip)
+              parents = [p["sha"] for p in commit["parents"]]
+              facts.update(parents=len(parents), forced=event["forced"], before=event["before"],
+                           created=event["created"], first_parent=next(iter(parents), ""),
+                           second_parent=parents[1] if len(parents) == 2 else "")
+              prs = get("commits/" + tip + "/pulls?per_page=100")
+              if len(prs) >= 100:
+                  stop("incomplete merge associations")
+              matches = [p for p in prs if p["merge_commit_sha"] == tip and p["merged_at"]]
+              if not matches:
+                  stop("direct push or missing merged PR")
+              pr = only(matches)
+              head = oid(pr["head"]["sha"])
+              runs = get("actions/runs?event=pull_request&head_sha=" + head + "&per_page=100")
+              if runs["total_count"] != len(runs["workflow_runs"]):
+                  stop("incomplete workflow evidence")
+              r = only([r for r in runs["workflow_runs"] if r["path"] == ".github/workflows/foxforge-guard.yml" and r["conclusion"] == "success"
+                        and r["event"] == "pull_request" and r["head_repository"]["id"] == repo["id"]])
+              previous, was_local, j = job(r["id"], head)
+              if j["conclusion"] != "success" or j["run_attempt"] != r["run_attempt"]:
+                  stop("Guard job did not pass")
+              facts.update(merged_tip=pr["merge_commit_sha"], prior=r["conclusion"], tested=r["head_sha"],
+                           prior_local=was_local, prior_runner=previous,
+                           timely=timestamp(r["updated_at"]) <= timestamp(pr["merged_at"]))
+          else:
+              stop("unexpected event")
+          facts.update(origin=pr["head"]["repo"]["id"], target=pr["base"]["repo"]["id"],
+                       destination=pr["base"]["ref"], head=pr["head"]["sha"],
+                       state=pr["state"], number=pr["number"])
+          print("FoxForge Guard", kind, "PR", pr["number"], "head", facts["head"], "target", branch, flush=True)
+          send()
+          PY

@@ -16,10 +16,11 @@ permissions:
 jobs:
   report:
     if: github.event_name == 'workflow_dispatch' || vars.FOX_SCHEDULED_REPORT == 'on'
-    # Self-hosted: set repository variable FOX_RUNS_ON, e.g. ["self-hosted","linux"]. See docs/self-hosted-runner.md.
-    runs-on: ${{ fromJSON(vars.FOX_RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: [self-hosted, fox-public-ephemeral, linux]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
