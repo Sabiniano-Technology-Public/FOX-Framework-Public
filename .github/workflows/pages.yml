@@ -1,4 +1,4 @@
-# Publishes the repository root to GitHub Pages on every push to main.
+# Publishes a curated site artifact to GitHub Pages on every push to main.
 name: pages
 
 on:
@@ -17,18 +17,30 @@ concurrency:
 
 jobs:
   deploy:
-    # Self-hosted: set repository variable FOX_RUNS_ON, e.g. ["self-hosted","linux"]. See docs/self-hosted-runner.md.
-    runs-on: ${{ fromJSON(vars.FOX_RUNS_ON || '"ubuntu-latest"') }}
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, fox-public-ephemeral, linux]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Regenerate the dashboard state
         run: FOX_FORCE_STATE=1 node ./bin/fox sync
+      - name: Stage only public site assets and dashboard state
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/fox-public-site"
+          mkdir "$site"
+          git archive HEAD -- .nojekyll index.html fox-project.html assets docs walkthrough install.sh install.ps1 | tar -x -C "$site"
+          test -f docs/fox-state.json && test ! -L docs/fox-state.json
+          cp docs/fox-state.json "$site/docs/fox-state.json"
+          test -z "$(find "$site" \( -type l -o -name '*.local*' \) -print -quit)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: ${{ runner.temp }}/fox-public-site
       - id: deployment
         uses: actions/deploy-pages@v4

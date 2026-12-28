@@ -543,7 +543,7 @@ to compare three sandbox results with an independent expectation before review.
 **Open the plan from your README:** `./bin/fox plan` writes [`docs/plan/PLAN.md`](docs/plan/PLAN.md),
 a roadmap, dependency graph and decision log that GitHub renders even in private repositories, plus
 an interactive page and an Offidia download.
-Run CI on your own hardware: [self-hosted runners](docs/self-hosted-runner.md).
+[FOX-Framework-Public](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public) is the canonical source for framework updates. See [self-hosted runners and FoxForge Guard](docs/self-hosted-runner.md) for public CI, change review and the post-merge audit. New projects can start with the [FOX repository template](https://github.com/Sabiniano-Technology-Public/FOX-Org-Tamplate).
 
 </details>
 

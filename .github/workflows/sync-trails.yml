@@ -6,8 +6,8 @@ on:
 
 jobs:
   sync:
-    # Self-hosted: set repository variable FOX_RUNS_ON, e.g. ["self-hosted","linux"]. See docs/self-hosted-runner.md.
-    runs-on: ${{ fromJSON(vars.FOX_RUNS_ON || '"ubuntu-latest"') }}
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, fox-public-ephemeral, linux]
     permissions:
       contents: write
     steps:

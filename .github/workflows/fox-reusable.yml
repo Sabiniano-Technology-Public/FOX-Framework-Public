@@ -19,17 +19,22 @@ on:
 
 jobs:
   validate:
-    runs-on: ${{ matrix.os }}
+    if: >-
+      github.event_name == 'push' || github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+    runs-on: [self-hosted, fox-public-ephemeral, "${{ matrix.os }}"]
     strategy:
       fail-fast: false
       matrix:
-        # Self-hosted: set FOX_CI_OS to a JSON list of runner label sets, e.g.
-        # [["self-hosted","linux"]]. Unset, GitHub-hosted runners are used.
-        os: ${{ fromJSON(vars.FOX_CI_OS || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+        os: [linux, macOS, windows]
         node: ['20', '22']
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0 # the change-size gate diffs against the base commit
       - uses: actions/setup-node@v4
         with:

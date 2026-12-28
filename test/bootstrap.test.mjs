@@ -232,3 +232,33 @@ test(
     );
   }
 );
+
+test('public validation keeps its full matrix on dedicated self-hosted runners', { skip: vendored }, () => {
+  const read = name => fs.readFileSync(path.join('.github/workflows', name + '.yml'), 'utf8');
+  const validation = read('fox-reusable');
+  assert.match(validation, /os: \[linux, macOS, windows\]/);
+  assert.match(validation, /node: \['20', '22'\]/);
+  assert.ok(validation.includes('runs-on: [self-hosted, fox-public-ephemeral, "${{ matrix.os }}"]'));
+  for (const name of ['codeql', 'fleet-matrix', 'fox-scheduled-report', 'issueops', 'pages', 'patrol', 'release', 'sync-trails']) {
+    assert.ok(read(name).includes('runs-on: [self-hosted, fox-public-ephemeral, linux]'), name);
+  }
+  for (const name of ['fox-ci', 'fox-reusable', 'codeql']) {
+    assert.ok(read(name).includes('github.event.pull_request.head.repo.full_name == github.repository'), name);
+  }
+  const expected = validation.replace('  workflow_call:\n', '  push:\n  pull_request:\n');
+  for (const forge of ['.forgejo', '.gitea']) {
+    assert.ok(fs.readFileSync(path.join(forge, 'workflows/fox-ci.yaml'), 'utf8').endsWith(expected), forge);
+  }
+});
+
+test('public FoxForge Guard reads same-repository evidence on the isolated Linux pool', { skip: vendored }, () => {
+  const guard = fs.readFileSync('.github/workflows/foxforge-guard.yml', 'utf8');
+  assert.match(guard, /github\.event\.repository\.private == false/);
+  assert.match(guard, /github\.event\.pull_request\.head\.repo\.id == github\.event\.repository\.id/);
+  assert.match(guard, /permissions:\n  contents: read\n  pull-requests: read\n  actions: read\njobs:/);
+  assert.deepEqual(guard.match(/^ *runs-on:.*$/gm), ['    runs-on: [self-hosted, fox-public-ephemeral, linux, X64]']);
+  assert.doesNotMatch(guard, /pull_request_target|actions\/checkout|:\s*write|secrets\.|-latest/);
+  const pages = fs.readFileSync('.github/workflows/pages.yml', 'utf8');
+  assert.ok(pages.includes('git archive HEAD -- .nojekyll index.html'));
+  assert.match(pages, /path: .*\/fox-public-site/);
+});
