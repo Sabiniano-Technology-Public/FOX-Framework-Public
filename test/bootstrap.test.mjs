@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const vendored = fs.existsSync(path.join(process.cwd(), '.fox', 'bootstrap-manifest.json'));
 const { planBootstrap, applyBootstrap, undoBootstrap } = await import('../scripts/bootstrap.mjs');
@@ -230,5 +230,53 @@ test(
       gitea.replace(/^# Generated.*\n(# .*\n)*\n?/m, ''),
       forgejo.replace(/^# Generated.*\n(# .*\n)*\n?/m, '')
     );
+  }
+);
+
+test(
+  'an adopted repo works: its own suite passes, the chat commands run, and nothing looks like a secret',
+  { skip: vendored && 'vendored FOX copy — bootstrap runs from the FOX source repo' },
+  async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fox-target-works-'));
+    git(dir, 'init', '-q');
+    git(dir, 'config', 'user.email', 'test@example.com');
+    git(dir, 'config', 'user.name', 'FOX Test');
+    git(dir, 'config', 'commit.gpgsign', 'false');
+    // A project may have a chat/ folder of its own.
+    fs.mkdirSync(path.join(dir, 'chat/skills'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'chat/skills/notes.txt'), 'mine\n');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'init');
+    applyBootstrap(dir, { runChecks: false });
+
+    // Without this variable gone, the inner `node --test` reports to this one.
+    const { NODE_TEST_CONTEXT, ...env } = process.env;
+    const fox = (...args) => spawnSync(process.execPath, ['bin/fox', ...args], { cwd: dir, env, encoding: 'utf8' });
+
+    await t.test('the vendored suite passes', () => {
+      const r = fox('test');
+      assert.equal(r.status, 0, r.stdout.split('\n').filter((l) => /^\s*(not ok|# fail)/.test(l)).join('\n'));
+    });
+
+    await t.test('fox workspace and fox chat-pack find what they need', () => {
+      assert.equal(JSON.parse(fox('workspace', 'page.html').stdout).ok, true);
+      assert.equal(JSON.parse(fox('chat-pack', 'pack').stdout).ok, true);
+      assert.match(fs.readFileSync(path.join(dir, 'pack/CHAT_SYSTEM.md'), 'utf8'), /name: fox-start\n/);
+    });
+
+    await t.test('the pre-push guard would let the bootstrap commit through', () => {
+      const guard = fs.readFileSync(path.join(dir, 'scripts/hooks/pre-push-guard.sh'), 'utf8');
+      const pattern = new RegExp(guard.match(/^PATTERN='(.+)'$/m)[1]);
+      const hits = git(dir, 'log', '-p', '--no-color').split('\n').filter((l) => l.startsWith('+') && pattern.test(l));
+      assert.deepEqual(hits, []);
+    });
+
+    await t.test('undo leaves nothing behind', () => {
+      fs.rmSync(path.join(dir, 'page.html'), { force: true });
+      fs.rmSync(path.join(dir, 'pack'), { recursive: true, force: true });
+      undoBootstrap(dir);
+      const left = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.split(path.sep)[0] !== '.git');
+      assert.deepEqual(left.map((f) => f.split(path.sep).join('/')).sort(), ['chat', 'chat/skills', 'chat/skills/notes.txt']);
+    });
   }
 );

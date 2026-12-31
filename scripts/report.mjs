@@ -3,8 +3,7 @@
 //   fox chat-pack [dir]                                               CHAT_SYSTEM.md + KNOWLEDGE_SNAPSHOT.md for chat apps
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { ROOT, readJSONL, p } from './lib/paths.mjs';
+import { ROOT, readJSONL, p, asset } from './lib/paths.mjs';
 import { buildState } from './workspace.mjs';
 
 const GROUP = { open: 'todo', ready: 'todo', planned: 'todo', in_progress: 'doing', in_review: 'doing', blocked: 'stuck', hold: 'stuck', closed: 'done' };
@@ -72,7 +71,7 @@ export function report(args = [], cwd = ROOT) {
 // for Claude Projects, ChatGPT custom GPTs or Projects, Gemini Gems and Copilot agents.
 export function chatPack(args = [], cwd = ROOT) {
   const dir = path.resolve(cwd, args[0] || 'chat-pack.local');
-  const chat = fileURLToPath(new URL('../chat/', import.meta.url));
+  const chat = asset('chat');
   if (!fs.existsSync(chat)) return { ok: false, error: `chat/ not found at ${chat}` };
   const start = fs.readFileSync(path.join(chat, 'START.md'), 'utf8');
   const prompt = start.split('```text\n')[1]?.split('```')[0];

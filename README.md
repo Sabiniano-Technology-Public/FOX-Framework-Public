@@ -26,7 +26,7 @@
 </div>
 
 <!-- FOX:STATUS:START -->
-**Open change proposals:** 1 · **Ready tasks:** 3/13 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-16T06:52:58.898Z_
+**Open change proposals:** 11 · **Ready tasks:** 3/14 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-31T18:37:05.460Z_
 <!-- FOX:STATUS:END -->
 
 ## Pick your path
