@@ -38,6 +38,14 @@ export function p(...segments) {
   return path.join(ROOT, ...segments);
 }
 
+// A file that FOX ships beside its code. In a repo that adopted FOX it is in
+// .fox/, so that it never collides with the project's own folders (such as
+// chat/); in the FOX source repo it is at its usual place.
+export function asset(rel) {
+  const vendored = path.join(INSTALL_ROOT, '.fox', rel);
+  return fs.existsSync(vendored) ? vendored : path.join(INSTALL_ROOT, rel);
+}
+
 export function ensureDir(filePath) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
 }

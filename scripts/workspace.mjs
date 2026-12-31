@@ -4,15 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { ROOT, p, readJSONL, writeJSONL, ensureDir, nowISO } from './lib/paths.mjs';
+import { ROOT, p, asset, readJSONL, writeJSONL, ensureDir, nowISO } from './lib/paths.mjs';
 import { scrub } from './lib/redact.mjs';
 import { gapAdd, gapResolve } from './lib/risk.mjs';
 import { createSkill } from './create-skill.mjs';
 import { sourceAdd } from './lib/evidence.mjs';
 import { loadConfig } from './lib/config.mjs';
 
-const TEMPLATE = fileURLToPath(new URL('../docs/workspace/fox-workspace.html', import.meta.url));
+const TEMPLATE = asset('docs/workspace/fox-workspace.html');
 const STATE = /(<script id="fox-state" type="application\/json">)[\s\S]*?(<\/script>)/;
 const txt = (v, n = 500) => scrub(String(v ?? '')).replace(/[\x00-\x09\x0b-\x1f]/g, ' ').slice(0, n);
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');

@@ -1,7 +1,7 @@
-# HANDOFF — 2026-12-16T06:54:56.710Z
+# HANDOFF — 2026-12-31T18:37:05.388Z
 
-Git: 7909c39
-Open scouts: guarded-notebooks
+Git: a4cd9a4
+Open scouts: bootstrap-chat-files, chat-kit, chat-workspace, den-contract, guarded-notebooks, plan-pages, readme-buttons, report-team-skills, share-check, team-collab, workspace-bridge
 
 ## Ready tasks (3)
 - `bd-a39a9a` Plain task

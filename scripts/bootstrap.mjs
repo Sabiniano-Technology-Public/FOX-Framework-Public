@@ -141,6 +141,9 @@ function catalog(targetName, target, { withCi = false } = {}) {
     fw('.forgejo/workflows/fox-ci.yaml');
   }
   fw('docs/REGISTER-SCHEMAS.md');
+  // What `fox workspace` and `fox chat-pack` read (see asset() in lib/paths.mjs).
+  fw('docs/workspace/fox-workspace.html', '.fox/docs/workspace/fox-workspace.html');
+  for (const f of walk(p('chat'))) fw(`chat/${f}`, `.fox/chat/${f}`);
   fw('LICENSE', '.fox/LICENSE'); // MIT requires the notice to travel with the code
   fw('ATTRIBUTION.md', '.fox/ATTRIBUTION.md');
   fw('VERSION', '.fox/VERSION');
@@ -620,11 +623,19 @@ export function undoBootstrap(targetArg) {
   }
   const readme = path.join(target, 'README.md');
   if (fs.existsSync(readme)) {
-    fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/\n*<!-- FOX:STATUS:START -->[\s\S]*?<!-- FOX:STATUS:END -->\n?/, '\n'));
+    const text = fs.readFileSync(readme, 'utf8').replace(/\n*<!-- FOX:STATUS:START -->[\s\S]*?<!-- FOX:STATUS:END -->\n?/, '\n');
+    if (manifest.blocks['README.md']?.createdFile && !text.trim()) fs.rmSync(readme);
+    else fs.writeFileSync(readme, text);
+  }
+  // Written by `fox sync`, and git-ignored, so the manifest doesn't list them.
+  const local = ['fox-workspace.local.html', 'chat-pack.local/CHAT_SYSTEM.md', 'chat-pack.local/KNOWLEDGE_SNAPSHOT.md'];
+  for (const rel of local) {
+    const f = path.join(target, rel);
+    if (fs.existsSync(f)) { fs.rmSync(f); removed.push(`${rel} (generated)`); }
   }
   fs.rmSync(path.join(target, '.fox'), { recursive: true, force: true });
   // Only prune directories FOX itself emptied — never pre-existing empty dirs.
-  const touched = [...Object.keys(manifest.files), ...Object.keys(manifest.links), ...(manifest.generated || [])];
+  const touched = [...Object.keys(manifest.files), ...Object.keys(manifest.links), ...(manifest.generated || []), ...local];
   pruneDirsOf(target, touched);
   return { target, removed: removed.length, kept, note: 'Review with git status / git diff, then commit the removal.' };
 }
