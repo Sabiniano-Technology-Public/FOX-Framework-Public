@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/logo.svg" width="72" alt="FOX logo" />
+  <img src="docs/assets/logo.svg" width="180" alt="FOX logo: an orange fox head" />
   <h1>FOX — Focus Orchestration &amp; eXecution</h1>
   <p><em>Plan, track and report on any project with any AI: in a chat, in one HTML page, or in a Git repository.</em></p>
 

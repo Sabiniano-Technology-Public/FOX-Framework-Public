@@ -2,6 +2,14 @@ import fs from 'node:fs';
 import { p, writeJSON } from './lib/paths.mjs';
 import { loadConfig } from './lib/config.mjs';
 
+// The FOX mark, the same artwork as the icon of docs/workspace/fox-workspace.html.
+function foxMarkSVG(theme) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 3 26 26">
+  <path d="M4 4l7 7h10l7-7-2 13-10 11L6 17z" fill="${theme.primary_color}"/>
+  <path d="M11 11l5 9 5-9" fill="${theme.bg_dark}"/>
+</svg>`;
+}
+
 function logoSVG(theme, initial) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="${theme.bg_dark}"/>
@@ -31,10 +39,11 @@ export function applyWhitelabel(cfg = loadConfig()) {
   const { whitelabel } = cfg;
   const theme = whitelabel.theme;
   const initial = (whitelabel.short_prefix || 'FX').slice(0, 2).toUpperCase();
+  const isFox = whitelabel.short_prefix === 'FOX';
 
   fs.mkdirSync(p('docs/assets'), { recursive: true });
-  fs.writeFileSync(p('docs/assets/logo.svg'), logoSVG(theme, initial));
-  fs.writeFileSync(p('docs/assets/favicon.svg'), faviconSVG(theme, initial));
+  fs.writeFileSync(p('docs/assets/logo.svg'), isFox ? foxMarkSVG(theme) : logoSVG(theme, initial));
+  fs.writeFileSync(p('docs/assets/favicon.svg'), isFox ? foxMarkSVG(theme) : faviconSVG(theme, initial));
   fs.writeFileSync(p('docs/assets/social-preview.svg'), socialPreviewSVG(theme, whitelabel.product_name, whitelabel.tagline));
 
   writeJSON(p('docs/data.json'), {
