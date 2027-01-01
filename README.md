@@ -25,6 +25,10 @@
   ![MCP](https://img.shields.io/badge/MCP-server%20included-38bdf8)
 </div>
 
+This project uses FOX to track its own proposals, tasks and decisions.
+
+[Built with FOX Framework](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public) · [Sabiniano Technology](https://sabiniano.tech/) · [Connect with Shiy](https://links.sabiniano.tech/)
+
 <!-- FOX:STATUS:START -->
 **Open change proposals:** 1 · **Ready tasks:** 3/13 · **Open gaps:** 0 · **Open discrepancies:** 0 · _Updated 2026-12-16T06:52:58.898Z_
 <!-- FOX:STATUS:END -->
